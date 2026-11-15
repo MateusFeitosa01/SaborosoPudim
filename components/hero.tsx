@@ -1,7 +1,6 @@
 ﻿"use client";
 
 import { motion } from "framer-motion";
-import { ChefHat } from "lucide-react";
 import Image from "next/image";
 
 export default function Hero() {
@@ -27,7 +26,7 @@ export default function Hero() {
             className="max-w-xl text-white"
           >
             <h1 className="font-heading text-4xl font-bold leading-[1.05] md:text-6xl">
-              Seu momento pede um pudim.
+              Seu momento pede um Saboroso Pudim.
             </h1>
             <p className="mt-4 max-w-lg text-base text-white/85 md:text-lg">
               Escolha o tamanho, monte seu pedido e receba ou retire quando
@@ -43,7 +42,14 @@ export default function Hero() {
                 }
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-bold text-white shadow-lg transition-transform active:scale-[0.98]"
               >
-                <ChefHat className="h-5 w-5" /> Ver menu de pudins
+                <Image
+                  src="/icons/pudim.svg"
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="h-5 w-5 brightness-0 invert"
+                />{" "}
+                Ver pudins
               </button>
             </div>
           </motion.div>

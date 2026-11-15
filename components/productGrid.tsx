@@ -1,12 +1,13 @@
 ﻿"use client";
 
-import { getProducts } from "@/lib/services/products";
+import { getCachedProducts, getProducts } from "@/lib/services/products";
 import { useEffect, useRef, useState } from "react";
 import ProductCard, { Product } from "./productCard";
 
 export default function ProductsGrid() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cachedProducts] = useState(() => getCachedProducts());
+  const [products, setProducts] = useState<Product[]>(cachedProducts ?? []);
+  const [loading, setLoading] = useState(cachedProducts === null);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const requestInFlight = useRef(false);
