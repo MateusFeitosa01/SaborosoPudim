@@ -5,13 +5,27 @@ export const dynamic = "force-dynamic";
 import Header from "@/components/Header";
 import { useCart } from "@/components/contexts/cartContext";
 import { Button } from "@/components/ui/button";
+import { getApiErrorMessage } from "@/lib/api";
 import { createOrder } from "@/lib/services/orders";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+
+interface CartItem {
+  productId: string;
+  productName: string;
+  size: string;
+  sizeId: string | number;
+  price: number;
+  quantity: number;
+}
 
 export default function Pagamento() {
   const [loading, setLoading] = useState(false);
+  const [copyingPix, setCopyingPix] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const orderLock = useRef(false);
+  const pixCopyLock = useRef(false);
   const router = useRouter();
 
   const { items, total, checkoutData, setLastOrder, clearCart } = useCart();
@@ -19,20 +33,37 @@ export default function Pagamento() {
   const pixCode =
     "00020101021126580014br.gov.bcb.pix01362d2fc313-ecfc-4a9c-9848-12257ab40d125204000053039865802BR5920MATEUS M Y M FEITOSA6011JOAO PESSOA62070503***6304AB02";
 
-  function handleCopyPix() {
-    navigator.clipboard.writeText(pixCode);
-    alert("Código PIX copiado!");
+  async function handleCopyPix() {
+    if (pixCopyLock.current) return;
+
+    pixCopyLock.current = true;
+    setCopyingPix(true);
+    try {
+      await navigator.clipboard.writeText(pixCode);
+      alert("Código PIX copiado!");
+    } catch (error) {
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao copiar o código PIX:", error);
+      }
+      alert("Não foi possível copiar o código agora. Tente novamente ou use o QR Code.");
+    } finally {
+      pixCopyLock.current = false;
+      setCopyingPix(false);
+    }
   }
 
   async function handleFinishOrder() {
-    if (loading) return;
+    if (orderLock.current) return;
+    setOrderError(null);
 
     // Valida os dados antes de enviar o pedido ao Django.
     if (!checkoutData?.deliveryDate) {
-      alert("Data de entrega não encontrada. Volte e selecione uma data.");
+      alert("Selecione uma data de entrega antes de continuar.");
       return;
     }
 
+    orderLock.current = true;
+    let orderCreated = false;
     try {
       setLoading(true);
 
@@ -49,12 +80,13 @@ export default function Pagamento() {
         address_numero: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_numero : null,
         address_complemento: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_complemento : null,
         address_referencia: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_referencia : null,
-      }, items.map((item: any) => ({
+      }, items.map((item: CartItem) => ({
         productId: item.productId,
         sizeId: item.sizeId,
         quantity: item.quantity,
       })));
 
+      orderCreated = true;
       setLastOrder({
         id: order.id,
         total,
@@ -65,11 +97,15 @@ export default function Pagamento() {
 
       router.push("/confirmacao");
     } catch (error) {
-      console.error("ERRO COMPLETO:");
-      console.dir(error);
-      alert(JSON.stringify(error, null, 2));
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao finalizar pedido:", error);
+      }
+      setOrderError(getApiErrorMessage());
     } finally {
-      setLoading(false);
+      if (!orderCreated) {
+        orderLock.current = false;
+        setLoading(false);
+      }
     }
   }
 
@@ -87,7 +123,7 @@ export default function Pagamento() {
           <div className="bg-card p-6 rounded-xl border">
             <h2 className="font-semibold mb-4">Resumo do Pedido</h2>
 
-            {items.map((item: any, index: number) => (
+            {items.map((item: CartItem, index: number) => (
               <div
                 key={`${item.productId}-${item.size}-${index}`}
                 className="flex justify-between mb-2 text-sm"
@@ -123,8 +159,8 @@ export default function Pagamento() {
               Escaneie ou copie o código abaixo:
             </p>
 
-            <Button onClick={handleCopyPix} className="w-full">
-              Copiar código PIX
+            <Button onClick={handleCopyPix} disabled={copyingPix} className="w-full">
+              {copyingPix ? "Copiando..." : "Copiar código PIX"}
             </Button>
           </div>
             {/* 📢 CAIXA DE AVISO WHATSAPP */}
@@ -143,6 +179,11 @@ export default function Pagamento() {
           >
             {loading ? "Finalizando..." : "Finalizar Pedido"}
           </Button>
+          {orderError && (
+            <p className="text-sm text-destructive" role="alert">
+              {orderError}
+            </p>
+          )}
 
           <Button
             variant="outline"

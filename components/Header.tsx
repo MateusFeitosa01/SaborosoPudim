@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, ShoppingBasket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCart } from "./contexts/cartContext";
 import Image from "next/image";
@@ -43,7 +43,7 @@ export default function Header() {
           href="/cestinha"
           className="relative flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition-all hover:bg-[var(--primary-hover)] shadow-md text-white"
         >
-          <ShoppingBag
+          <ShoppingBasket
             className={`h-4 w-4 ${bouncing ? "animate-cart-bounce" : ""}`}
           />
 

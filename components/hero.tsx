@@ -1,15 +1,15 @@
 ﻿"use client";
 
-import Image from "next/image";
 import { motion } from "framer-motion";
-import { ShoppingBag, Sparkles } from "lucide-react";
+import { ChefHat } from "lucide-react";
+import Image from "next/image";
 
 export default function Hero() {
   return (
     <section className="px-4 pt-4 md:px-6 md:pt-6 lg:px-[200px]">
       <div className="relative mx-auto min-h-[420px] max-w-7xl overflow-hidden rounded-[2rem] bg-[rgb(75,40,27)] shadow-xl md:min-h-[520px]">
         <Image
-          src="/hero-banner.jpg"
+          src="/hero-banner.webp"
           alt="Pudins artesanais"
           fill
           priority
@@ -43,7 +43,7 @@ export default function Hero() {
                 }
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-bold text-white shadow-lg transition-transform active:scale-[0.98]"
               >
-                <ShoppingBag className="h-5 w-5" /> Ver menu de pudins
+                <ChefHat className="h-5 w-5" /> Ver menu de pudins
               </button>
             </div>
           </motion.div>

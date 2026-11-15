@@ -1,25 +1,46 @@
 ﻿"use client";
 
 import { getProducts } from "@/lib/services/products";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProductCard, { Product } from "./productCard";
 
 export default function ProductsGrid() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const requestInFlight = useRef(false);
+  const retryLock = useRef(false);
 
   useEffect(() => {
     async function loadProducts() {
+      if (requestInFlight.current) return;
+      requestInFlight.current = true;
+
       try {
         setProducts((await getProducts()) || []);
-      } catch (error) {
-        console.error("Erro ao carregar produtos:", error);
+      } catch (requestError) {
+        if (process.env.NODE_ENV !== "production") {
+          console.error("Erro ao carregar produtos:", requestError);
+        }
+        setError("Desculpe, não conseguimos carregar o cardápio agora. Tente novamente em instantes.");
       } finally {
+        requestInFlight.current = false;
+        retryLock.current = false;
         setLoading(false);
       }
     }
-    loadProducts();
-  }, []);
+    void loadProducts();
+  }, [retryCount]);
+
+  function handleRetry() {
+    if (retryLock.current || requestInFlight.current) return;
+
+    retryLock.current = true;
+    setLoading(true);
+    setError(null);
+    setRetryCount((count) => count + 1);
+  }
 
   const weekly = products.filter((product) => product.is_weekly);
   const bestSellers = products.filter((product) => product.is_best_seller && !product.is_weekly);
@@ -29,6 +50,18 @@ export default function ProductsGrid() {
     <main className="pb-16">
       {loading ? (
         <div className="mx-auto max-w-7xl px-4 py-20 text-center text-muted-foreground lg:px-10">Carregando cardápio...</div>
+      ) : error ? (
+        <div className="mx-auto max-w-7xl px-4 py-20 text-center lg:px-10" role="alert">
+          <p className="text-muted-foreground">{error}</p>
+          <button
+            type="button"
+            onClick={handleRetry}
+            disabled={loading}
+            className="mt-4 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Tentar novamente
+          </button>
+        </div>
       ) : products.length === 0 ? (
         <div className="mx-auto max-w-7xl px-4 py-20 text-center text-muted-foreground lg:px-10">Nenhum produto encontrado.</div>
       ) : (

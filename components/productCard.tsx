@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { useCart } from "./contexts/cartContext";
 import { motion } from "framer-motion";
@@ -33,14 +33,25 @@ export default function ProductCard({
 }) {
   const [selectedSize, setSelectedSize] = useState(0);
   const [added, setAdded] = useState(false);
+  const addLock = useRef(false);
+  const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { addItem } = useCart();
 
+  useEffect(() => {
+    return () => {
+      if (addedTimeout.current) clearTimeout(addedTimeout.current);
+    };
+  }, []);
+
   function handleAdd() {
+    if (addLock.current) return;
+
     const selected = product.sizes[selectedSize];
 
     if (!selected) return;
 
+    addLock.current = true;
     addItem({
       productId: product.id,
       productName: product.name,
@@ -52,8 +63,9 @@ export default function ProductCard({
 
     setAdded(true);
 
-    setTimeout(() => {
+    addedTimeout.current = setTimeout(() => {
       setAdded(false);
+      addLock.current = false;
     }, 1500);
   }
 
@@ -113,6 +125,7 @@ export default function ProductCard({
 
           <motion.button
             onClick={handleAdd}
+            disabled={added}
             whileTap={{ scale: 0.92 }}
             whileHover={{ scale: 1.05 }}
             className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${

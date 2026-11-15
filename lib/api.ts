@@ -1,17 +1,20 @@
-﻿export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api").replace(/\/$/, "");
 export const DJANGO_BASE_URL = (() => {
   try {
-    const url = new URL(API_BASE_URL);
+    const url = new URL(process.env.NEXT_PUBLIC_API_URL || "https://back-saboroso-pudim.onrender.com");
     url.pathname = url.pathname.replace(/\/api\/?$/, "").replace(/\/$/, "") || "/";
     return `${url.origin}${url.pathname === "/" ? "" : url.pathname}`;
   } catch {
-    return API_BASE_URL.replace(/\/api$/, "");
+    return "https://back-saboroso-pudim.onrender.com";
   }
 })();
 
 export interface ApiError extends Error {
   status?: number;
   data?: unknown;
+}
+
+export function getApiErrorMessage() {
+  return "Desculpe, não foi possível concluir sua solicitação agora. Tente novamente em instantes.";
 }
 
 let accessTokenMemory: string | null = null;
@@ -45,11 +48,21 @@ export async function apiFetch(path: string, options: RequestInit = {}, authenti
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const response = await fetch(path, { ...options, headers });
   const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json") ? await response.json().catch(() => null) : await response.text();
+  const body = await response.text();
+  let data: unknown = body;
+  if (contentType.includes("application/json") && body) {
+    try {
+      data = JSON.parse(body);
+    } catch {
+      data = body;
+    }
+  }
+
   if (!response.ok) {
-    const error = new Error(typeof data === "string" ? data : "Erro na comunicaÃ§Ã£o com o servidor") as ApiError;
+    const message = getResponseErrorMessage(data);
+    const error = new Error(message) as ApiError;
     error.status = response.status;
     error.data = data;
     throw error;
@@ -57,10 +70,39 @@ export async function apiFetch(path: string, options: RequestInit = {}, authenti
   return data;
 }
 
-export function unwrapList<T>(data: any): T[] {
-  if (Array.isArray(data)) return data;
-  if (data?.results && Array.isArray(data.results)) return data.results;
+function getResponseErrorMessage(data: unknown) {
+  if (typeof data === "string" && data.trim()) return data;
+  if (data && typeof data === "object") {
+    const fields = Object.entries(data);
+    const detail = fields.find(([key]) => key === "detail")?.[1];
+    if (typeof detail === "string") return detail;
+
+    const messages = collectResponseErrors(data);
+    if (messages.length) return messages.join(" ");
+  }
+
+  return "Erro na comunicação com o servidor.";
+}
+
+function collectResponseErrors(data: unknown, field = ""): string[] {
+  if (typeof data === "string") return [field ? `${field}: ${data}` : data];
+  if (Array.isArray(data)) {
+    return data.flatMap((entry) => collectResponseErrors(entry, field));
+  }
+  if (data && typeof data === "object") {
+    return Object.entries(data).flatMap(([key, value]) =>
+      collectResponseErrors(value, field ? `${field}.${key}` : key),
+    );
+  }
   return [];
+}
+
+export function unwrapList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object" && "results" in data && Array.isArray(data.results)) {
+    return data.results;
+  }
+  throw new Error("A API retornou uma lista em formato inválido.");
 }
 
 export function mediaUrl(path?: string | null) {
