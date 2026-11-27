@@ -130,3 +130,24 @@
     @apply font-sans;
   }
 }
+
+@layer utilities {
+  .scrollbar-gold {
+    scrollbar-color: var(--primary) var(--background);
+    scrollbar-width: thin;
+  }
+
+  .scrollbar-gold::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .scrollbar-gold::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+
+  .scrollbar-gold::-webkit-scrollbar-thumb {
+    border: 2px solid var(--background);
+    border-radius: 9999px;
+    background-color: var(--primary);
+  }
+}

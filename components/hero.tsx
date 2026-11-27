@@ -5,8 +5,8 @@ import Image from "next/image";
 
 export default function Hero() {
   return (
-    <section className="px-4 pt-4 md:px-6 md:pt-6 lg:px-[200px]">
-      <div className="relative mx-auto min-h-[420px] max-w-7xl overflow-hidden rounded-[2rem] bg-[rgb(75,40,27)] shadow-xl md:min-h-[520px]">
+    <section className="mx-auto max-w-7xl px-0 pt-0 md:px-4 md:pt-4 lg:px-10">
+      <div className="relative min-h-[420px] overflow-hidden rounded-none bg-[rgb(75,40,27)] shadow-xl md:min-h-[520px] md:rounded-[2rem]">
         <Image
           src="/hero-banner.webp"
           alt="Pudins artesanais"
@@ -18,7 +18,7 @@ export default function Hero() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/10" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/35 to-transparent" />
 
-        <div className="relative flex min-h-[420px] items-end px-6 py-8 md:min-h-[520px] md:items-center md:px-12 md:py-12 lg:px-16">
+        <div className="relative flex min-h-[420px] items-center px-6 py-8 md:min-h-[520px] md:items-center md:px-12 md:py-12 lg:px-16 md:items-end">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -49,7 +49,7 @@ export default function Hero() {
                   height={20}
                   className="h-5 w-5 brightness-0 invert"
                 />{" "}
-                Ver pudins
+                Ver Menu
               </button>
             </div>
           </motion.div>

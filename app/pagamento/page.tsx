@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import Header from "@/components/Header";
 import { useCart } from "@/components/contexts/cartContext";
+import { generateOrderCode } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { CreditCard, Banknote, QrCode } from "lucide-react";
@@ -21,7 +22,7 @@ export default function Pagamento() {
   }, []);
 
   const handlePayment = () => {
-    setLastOrder({ items, total });
+    setLastOrder({ items, total, orderCode: generateOrderCode() });
     clearItems();
     router.push("/confirmacao");
   };

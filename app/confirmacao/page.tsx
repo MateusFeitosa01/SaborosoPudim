@@ -4,11 +4,11 @@ export const dynamic = 'force-dynamic';
 
 import Header from "@/components/Header";
 import { useCart } from "@/components/contexts/cartContext";
+import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
+import { CheckCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { CheckCircle } from "lucide-react";
-import { motion } from "framer-motion";
 
 export default function Confirmacao() {
   const { checkoutData, lastOrder } = useCart();
@@ -22,11 +22,10 @@ export default function Confirmacao() {
 
   if (!lastOrder) return null;
 
-  // 🔥 GERAR CÓDIGO DO PEDIDO
-  const orderCode = lastOrder.id?.slice(0, 5).toUpperCase() || "SEM-CODIGO";
+  const orderCode = lastOrder.orderCode || "SEM-CODIGO";
 
   // 🔥 MENSAGEM DO WHATSAPP
-  const message = `Olá! Segue o comprovante do Pix do pedido Nº ${orderCode}.`;
+  const message = `Olá! Segue o comprovante do Pix do pedido com código: ${orderCode}.`;
 
   const encodedMessage = encodeURIComponent(message);
 
@@ -64,7 +63,7 @@ export default function Confirmacao() {
 
             {/* 🔥 ID DO PEDIDO */}
             <p className="text-lg font-semibold text-primary mb-2">
-              Pedido Nº #{orderCode}
+              Código Pedido #{orderCode}
             </p>
 
             <p className="text-muted-foreground">

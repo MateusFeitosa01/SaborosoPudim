@@ -7,7 +7,8 @@ import { useCart } from "@/components/contexts/cartContext";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import { createOrder } from "@/lib/services/orders";
-import Image from "next/image";
+import { generateOrderCode } from "@/lib/utils";
+import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -20,6 +21,40 @@ interface CartItem {
   quantity: number;
 }
 
+const PIX_PAYLOAD_TEMPLATE =
+  "00020101021126580014br.gov.bcb.pix01362d2fc313-ecfc-4a9c-9848-12257ab40d125204000053039865802BR5920MATEUS M Y M FEITOSA6011JOAO PESSOA62070503***";
+
+function calculatePixCrc(payload: string) {
+  let crc = 0xffff;
+
+  for (let index = 0; index < payload.length; index++) {
+    crc ^= payload.charCodeAt(index) << 8;
+
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc & 0x8000) !== 0 ? (crc << 1) ^ 0x1021 : crc << 1;
+      crc &= 0xffff;
+    }
+  }
+
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function createPixPayload(amount: number) {
+  const formattedAmount = amount.toFixed(2);
+  const amountField = `54${formattedAmount.length
+    .toString()
+    .padStart(2, "0")}${formattedAmount}`;
+  const amountPosition = PIX_PAYLOAD_TEMPLATE.indexOf("5802BR");
+
+  if (amountPosition === -1) {
+    throw new Error("O payload PIX não contém o campo de país esperado.");
+  }
+
+  const payloadWithAmount = `${PIX_PAYLOAD_TEMPLATE.slice(0, amountPosition)}${amountField}${PIX_PAYLOAD_TEMPLATE.slice(amountPosition)}6304`;
+
+  return `${payloadWithAmount}${calculatePixCrc(payloadWithAmount)}`;
+}
+
 export default function Pagamento() {
   const [loading, setLoading] = useState(false);
   const [copyingPix, setCopyingPix] = useState(false);
@@ -30,8 +65,7 @@ export default function Pagamento() {
 
   const { items, total, checkoutData, setLastOrder, clearCart } = useCart();
 
-  const pixCode =
-    "00020101021126580014br.gov.bcb.pix01362d2fc313-ecfc-4a9c-9848-12257ab40d125204000053039865802BR5920MATEUS M Y M FEITOSA6011JOAO PESSOA62070503***6304AB02";
+  const pixCode = createPixPayload(total);
 
   async function handleCopyPix() {
     if (pixCopyLock.current) return;
@@ -89,6 +123,7 @@ export default function Pagamento() {
       orderCreated = true;
       setLastOrder({
         id: order.id,
+        orderCode: generateOrderCode(),
         total,
         items,
       });
@@ -110,90 +145,93 @@ export default function Pagamento() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <Header />
 
-      <div className="container px-5 py-15 md:py-12 lg:px-115">
-        <div className="space-y-6">
-          <h1 className="text-2xl font-bold">Pagamento</h1>
+      <main className="flex min-h-0 flex-1 flex-col">
+        <h1 className="shrink-0 bg-background px-5 py-4 text-center font-heading text-3xl font-bold md:text-4xl">
+          Pagamento
+        </h1>
 
-          
+        <div className="scrollbar-gold min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 md:py-6">
+            {/* RESUMO DO PEDIDO */}
+            <div className="rounded-xl border bg-card p-6">
+              <h2 className="mb-4 font-semibold">Resumo do Pedido</h2>
 
-          {/* RESUMO DO PEDIDO */}
-          <div className="bg-card p-6 rounded-xl border">
-            <h2 className="font-semibold mb-4">Resumo do Pedido</h2>
+              {items.map((item: CartItem, index: number) => (
+                <div
+                  key={`${item.productId}-${item.size}-${index}`}
+                  className="mb-2 flex justify-between text-sm"
+                >
+                  <span>
+                    {item.productName} x {item.quantity}
+                  </span>
+                  <span>R$ {(item.price * item.quantity).toFixed(2)}</span>
+                </div>
+              ))}
 
-            {items.map((item: CartItem, index: number) => (
-              <div
-                key={`${item.productId}-${item.size}-${index}`}
-                className="flex justify-between mb-2 text-sm"
-              >
-                <span>
-                  {item.productName} x {item.quantity}
-                </span>
-                <span>
-                  R$ {(item.price * item.quantity).toFixed(2)}
-                </span>
+              <div className="mt-4 flex justify-between border-t pt-4 font-bold">
+                <span>Total</span>
+                <span>R$ {total.toFixed(2)}</span>
               </div>
-            ))}
-
-            <div className="border-t mt-4 pt-4 flex justify-between font-bold">
-              <span>Total</span>
-              <span>R$ {total.toFixed(2)}</span>
             </div>
-          </div>
 
-          {/* PIX */}
-          <div className="bg-card p-6 rounded-xl border text-center space-y-4">
-            <h2 className="font-semibold">Pagamento via PIX</h2>
+            {/* PIX */}
+            <div className="space-y-4 rounded-xl border bg-card p-6 text-center">
+              <h2 className="font-semibold">Pagamento via PIX</h2>
 
-            <Image
-              src="/pix.png"
-              alt="QR Code PIX"
-              width={200}
-              height={200}
-              className="mx-auto"
-            />
+              <QRCodeSVG value={pixCode} size={200} className="mx-auto" />
 
-            <p className="text-sm text-muted-foreground">
-              Escaneie ou copie o código abaixo:
-            </p>
+              <p className="text-sm text-muted-foreground">
+                Escaneie ou copie o código abaixo:
+              </p>
 
-            <Button onClick={handleCopyPix} disabled={copyingPix} className="w-full">
-              {copyingPix ? "Copiando..." : "Copiar código PIX"}
-            </Button>
-          </div>
+              <Button
+                onClick={handleCopyPix}
+                disabled={copyingPix}
+                className="w-full"
+              >
+                {copyingPix ? "Copiando..." : "Copiar código PIX"}
+              </Button>
+            </div>
             {/* 📢 CAIXA DE AVISO WHATSAPP */}
-          <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 p-4 rounded-xl text-sm space-y-1">
-            <p className="font-semibold">📢 Importante</p>
-            <p>
-              Após finalizar o pedido, envie o comprovante de pagamento pelo WhatsApp
-              junto com o código do seu pedido para confirmarmos sua compra.
-            </p>
-          </div>
-          {/* FINALIZAR */}
-          <Button
-            onClick={handleFinishOrder}
-            disabled={loading}
-            className="w-full"
-          >
-            {loading ? "Finalizando..." : "Finalizar Pedido"}
-          </Button>
-          {orderError && (
-            <p className="text-sm text-destructive" role="alert">
-              {orderError}
-            </p>
-          )}
+            <div className="space-y-1 rounded-xl border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-800">
+              <p className="font-semibold">📢 Importante</p>
+              <p>
+                Após finalizar o pedido, envie o comprovante de pagamento pelo
+                WhatsApp junto com o código do seu pedido para confirmarmos sua
+                compra.
+              </p>
+            </div>
 
-          <Button
-            variant="outline"
-            onClick={() => router.back()}
-            className="w-full"
-          >
-            Voltar
-          </Button>
+            {/* FINALIZAR */}
+            <div className="flex flex-col gap-3 md:flex-row">
+              <Button
+                onClick={handleFinishOrder}
+                disabled={loading}
+                className="w-full md:flex-1"
+              >
+                {loading ? "Finalizando..." : "Finalizar Pedido"}
+              </Button>
+
+              <Button
+                variant="outline"
+                onClick={() => router.back()}
+                className="w-full md:flex-1"
+              >
+                Voltar
+              </Button>
+            </div>
+
+            {orderError && (
+              <p className="text-sm text-destructive" role="alert">
+                {orderError}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

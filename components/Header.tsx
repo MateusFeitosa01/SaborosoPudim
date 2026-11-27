@@ -1,10 +1,10 @@
 "use client";
 
+import { ShoppingBasket } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { ShoppingBag, ShoppingBasket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCart } from "./contexts/cartContext";
-import Image from "next/image";
 
 export default function Header() {
   const { itemCount } = useCart();
@@ -24,8 +24,8 @@ export default function Header() {
   }, [itemCount]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-white/70 backdrop-blur-md px-[20px] lg:px-[200px]">
-      <div className="mx-auto flex justify-between items-center h-18">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/70 backdrop-blur-md">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 lg:px-10">
         {/* 🔥 LOGO */}
         <Link href="/" className="flex items-center h-full">
           <Image

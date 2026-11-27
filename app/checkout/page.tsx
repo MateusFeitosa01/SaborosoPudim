@@ -114,27 +114,27 @@ export default function Checkout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <Header />
 
-      <div className="container px-5 py-15 md:py-12 lg:px-115">
-        
-        <motion.div
-          initial={{ opacity: 0, x: -30 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.3 }}
-          className="space-y-6"
-        >
-          <h1 className="font-display text-2xl font-bold md:text-3xl">
+      <main className="flex min-h-0 flex-1 flex-col">
+        <h1 className="shrink-0 bg-background px-5 pt-4 text-center font-heading text-3xl font-bold md:text-4xl">
             Finalizar Pedido
-          </h1>
+        </h1>
+        <p className="text-sm text-muted-foreground text-center pb-4">
+              Preencha seus dados para continuar
+            </p>
 
-          <p className="text-sm text-muted-foreground">
-            Preencha seus dados para continuar
-          </p>
+        <div className="scrollbar-gold min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3 }}
+            className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 md:py-6"
+          >
+            
 
-          <div className="bg-card p-6 rounded-xl border space-y-4">
+            <div className="space-y-4 rounded-xl border bg-card p-6">
             {/* NOME */}
             <div>
               <Label>Nome</Label>
@@ -350,13 +350,29 @@ export default function Checkout() {
             Isso garante mais qualidade, organização e uma melhor experiência para você.
           </p>
         </div>
-            {/* BOTÃO */}
-            <Button onClick={handleContinue} className="w-full">
-              Prosseguir para pagamento
-            </Button>
-          </div>
-        </motion.div>
-      </div>
+            <div className="flex flex-col gap-3 md:flex-row">
+              
+
+              <Button
+                type="button"
+                onClick={handleContinue}
+                className="w-full md:flex-1"
+              >
+                Prosseguir para pagamento
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.back()}
+                className="w-full md:flex-1"
+              >
+                Voltar
+              </Button>
+            </div>
+            </div>
+          </motion.div>
+        </div>
+      </main>
     </div>
   );
 }

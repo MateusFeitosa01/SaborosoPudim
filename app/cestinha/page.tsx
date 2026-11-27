@@ -38,7 +38,7 @@ export default function Cart() {
           </p>
 
           <Link href="/" className="mt-6">
-            <Button>Ver Cardápio</Button>
+            <Button>Ver Menu</Button>
           </Link>
         </div>
       </div>
@@ -46,131 +46,136 @@ export default function Cart() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <Header />
-      
-      {/* 🔥 container animado */}
-      <motion.div layout className="container px-5 py-15 md:py-12 lg:px-115">
-        
-        <h1 className="font-display text-2xl font-bold text-foreground md:text-3xl">
+
+      <main className="flex min-h-0 flex-1 flex-col">
+        <h1 className="shrink-0 bg-background px-5 py-4 text-center font-heading text-3xl font-bold md:text-4xl">
           Sua Cestinha
         </h1>
 
-        {/* LISTA */}
-        <div className="mt-6 space-y-4">
-          <AnimatePresence>
-            {items.map((item: CartItem) => (
-              <motion.div
-                key={`${item.productId}-${item.size}`}
-                layout="position"
-                initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -50, scale: 0.95 }}
-                transition={{ duration: 0.25 }}
-                className="flex gap-4 rounded-xl bg-card p-4 shadow-md border border-border"
-              >
-                <img
-                  src={item.image}
-                  alt={item.productName}
-                  className="h-20 w-20 rounded-lg object-cover"
-                />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto w-full max-w-7xl px-4 py-4 lg:px-10">
+            <div className="space-y-4">
+              <AnimatePresence>
+                {items.map((item: CartItem) => (
+                  <motion.div
+                    key={`${item.productId}-${item.size}`}
+                    layout="position"
+                    initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, x: -50, scale: 0.95 }}
+                    transition={{ duration: 0.25 }}
+                    className="flex gap-4 rounded-xl border border-border bg-card p-4 shadow-md"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.productName}
+                      className="h-20 w-20 rounded-lg object-cover"
+                    />
 
-                <div className="flex flex-1 flex-col justify-between">
-                  <div>
-                    <h3 className="font-display font-semibold text-foreground">
-                      {item.productName}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">{item.size}</p>
-                  </div>
+                    <div className="flex flex-1 flex-col justify-between">
+                      <div>
+                        <h3 className="font-display font-semibold text-foreground">
+                          {item.productName}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          {item.size}
+                        </p>
+                      </div>
 
-                  <div className="flex items-center justify-between">
-                    {/* QUANTIDADE */}
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => {
-                          if (item.quantity > 1) {
-                            updateQuantity(
-                              item.productId,
-                              item.size,
-                              item.quantity - 1,
-                            );
-                          } else {
-                            removeItem(item.productId, item.size);
-                          }
-                        }}
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground hover:bg-muted transition-colors"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => {
+                              if (item.quantity > 1) {
+                                updateQuantity(
+                                  item.productId,
+                                  item.size,
+                                  item.quantity - 1,
+                                );
+                              } else {
+                                removeItem(item.productId, item.size);
+                              }
+                            }}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-colors hover:bg-muted"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
 
-                      <span className="w-6 text-center text-sm font-semibold text-foreground">
-                        {item.quantity}
-                      </span>
+                          <span className="w-6 text-center text-sm font-semibold text-foreground">
+                            {item.quantity}
+                          </span>
 
-                      <button
-                        onClick={() =>
-                          updateQuantity(
-                            item.productId,
-                            item.size,
-                            item.quantity + 1,
-                          )
-                        }
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground hover:bg-muted transition-colors"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
+                          <button
+                            onClick={() =>
+                              updateQuantity(
+                                item.productId,
+                                item.size,
+                                item.quantity + 1,
+                              )
+                            }
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-colors hover:bg-muted"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="font-display font-bold text-foreground">
+                            R$ {(item.price * item.quantity).toFixed(2)}
+                          </span>
+
+                          <button
+                            onClick={() =>
+                              removeItem(item.productId, item.size)
+                            }
+                            className="text-destructive transition-colors hover:text-destructive/80"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                        
-                    {/* PREÇO */}
-                    <div className="flex items-center gap-3">
-                      <span className="font-display font-bold text-foreground">
-                        R$ {(item.price * item.quantity).toFixed(2)}
-                      </span>
-
-                      <button
-                        onClick={() => removeItem(item.productId, item.size)}
-                        className="text-destructive hover:text-destructive/80 transition-colors"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
 
-        {/* 🔥 TOTAL (acompanha animação) */}
         <motion.div
           layout="position"
           transition={{ type: "spring", stiffness: 120, damping: 20 }}
-          className="mt-8 rounded-xl bg-card p-5 shadow-md border border-border space-y-4"
+          className="relative z-30 w-full shrink-0 border-t border-border bg-background py-4 shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-lg font-semibold text-foreground">
-              Total ({itemCount} itens)
-            </span>
-            <span className="font-display text-2xl font-bold text-foreground">
-              R$ {total.toFixed(2)}
-            </span>
-          </div>
-            
-          {/* BOTÕES */}
-          <div className="flex flex-col gap-3">
-            <Button onClick={() => router.push("/checkout")} className="w-full">
-              Finalizar Pedido
-            </Button>
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 md:flex-row md:items-center md:justify-between md:px-4 lg:px-10">
+            <div className="flex items-center justify-between md:flex-col md:items-start md:gap-1">
+              <span className="text-lg font-semibold text-foreground">
+                Total ({itemCount} itens)
+              </span>
+              <span className="font-display text-2xl font-bold text-foreground">
+                R$ {total.toFixed(2)}
+              </span>
+            </div>
 
-            {/* 🔥 NOVO BOTÃO */}
-            <Link href="/" className="w-full">
-              <Button variant="outline" className="w-full">
-                Adicionar mais itens
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
+              <Button
+                onClick={() => router.push("/checkout")}
+                className="w-full md:w-auto"
+              >
+                Finalizar Pedido
               </Button>
-            </Link>
+
+              <Link href="/" className="w-full md:w-auto">
+                <Button variant="outline" className="w-full md:w-auto">
+                  Adicionar mais itens
+                </Button>
+              </Link>
+            </div>
           </div>
         </motion.div>
-      </motion.div>
+      </main>
     </div>
   );
 }

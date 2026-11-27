@@ -44,7 +44,13 @@ export default function ProductsGrid() {
   }
 
   const weekly = products.filter((product) => product.is_weekly);
-  const bestSellers = products.filter((product) => product.is_best_seller && !product.is_weekly);
+  const bestSellers = products
+    .filter((product) => product.is_best_seller && !product.is_weekly)
+    .sort(
+      (a, b) =>
+        (b.weekly_order_count ?? 0) - (a.weekly_order_count ?? 0),
+    )
+    .slice(0, 3);
   const regular = products.filter((product) => !product.is_weekly && !product.is_best_seller);
 
   return (
@@ -86,12 +92,12 @@ export default function ProductsGrid() {
             <section className="border-y border-primary/10 bg-white/50 py-10 md:py-14">
               <div className="mx-auto max-w-7xl px-4 lg:px-10">
                 <div className="mb-8 text-center">
-                  <span className="mb-2 inline-flex rounded-full bg-[rgb(75,40,27)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Ranking da semana</span>
-                  <h2 className="font-heading text-2xl font-bold md:text-4xl">Mais Pedidos da Semana</h2>
-                  <p className="mt-1 text-sm text-muted-foreground md:text-base">Atualizado automaticamente entre segunda-feira e domingo.</p>
+                  <span className="mb-2 inline-flex rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Ranking da semana</span>
+                  <h2 className="mt-2 font-heading text-3xl font-bold md:text-4xl">Mais Pedidos</h2>
+                  <p className="mt-2 text-muted-foreground">Os pudins que conquistaram o paladar dos nossos clientes.</p>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {bestSellers.map((product) => <ProductCard key={product.id} product={product} featured badge={`Mais pedido · ${product.weekly_order_count ?? 0}`} />)}
+                  {bestSellers.map((product) => <ProductCard key={product.id} product={product} badge={`Mais pedido · ${product.weekly_order_count ?? 0}`} />)}
                 </div>
               </div>
             </section>
