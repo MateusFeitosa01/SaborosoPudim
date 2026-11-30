@@ -3,6 +3,7 @@
 import { getCachedProducts, getProducts } from "@/lib/services/products";
 import { useEffect, useRef, useState } from "react";
 import ProductCard, { Product } from "./productCard";
+import ProductGridSkeleton from "./productGridSkeleton";
 
 export default function ProductsGrid() {
   const [cachedProducts] = useState(() => getCachedProducts());
@@ -43,19 +44,21 @@ export default function ProductsGrid() {
     setRetryCount((count) => count + 1);
   }
 
-  const weekly = products.filter((product) => product.is_weekly);
   const bestSeller = products
     .filter((product) => product.is_best_seller && !product.is_weekly)
     .sort(
       (a, b) =>
         (b.weekly_order_count ?? 0) - (a.weekly_order_count ?? 0),
     )[0];
-  const regular = products.filter((product) => !product.is_weekly);
+  const menuProducts = [
+    ...products.filter((product) => product.is_weekly),
+    ...products.filter((product) => !product.is_weekly),
+  ];
 
   return (
     <main className="pb-16">
       {loading ? (
-        <div className="mx-auto max-w-7xl px-4 py-20 text-center text-muted-foreground lg:px-10">Carregando cardápio...</div>
+        <ProductGridSkeleton />
       ) : error ? (
         <div className="mx-auto max-w-7xl px-4 py-20 text-center lg:px-10" role="alert">
           <p className="text-muted-foreground">{error}</p>
@@ -71,41 +74,25 @@ export default function ProductsGrid() {
       ) : products.length === 0 ? (
         <div className="mx-auto max-w-7xl px-4 py-20 text-center text-muted-foreground lg:px-10">Nenhum produto encontrado.</div>
       ) : (
-        <>
-          {weekly.length > 0 && (
-            <section id="da-semana" className="scroll-mt-24 bg-gradient-to-b from-primary/10 via-primary/5 to-transparent py-10 md:py-14">
-              <div className="mx-auto max-w-7xl px-4 lg:px-10">
-                <div className="mb-8 text-center">
-                  <span className="mb-2 inline-flex rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Especial da semana</span>
-                  <h2 className="font-heading text-2xl font-bold md:text-4xl">Pudim da Semana</h2>
-                  <p className="mt-1 text-sm text-muted-foreground md:text-base">Sabores especiais disponíveis por tempo limitado.</p>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {weekly.map((product) => <ProductCard key={product.id} product={product} featured />)}
-                </div>
-              </div>
-            </section>
-          )}
-
-          <section id="cardapio" className="scroll-mt-24 py-12 md:py-16">
-            <div className="mx-auto max-w-7xl px-4 lg:px-10">
-              <div className="mb-8 text-center">
-                <span className="text-sm font-bold uppercase tracking-[0.2em] text-primary">Nosso cardápio</span>
-                <h2 className="mt-2 font-heading text-3xl font-bold md:text-4xl">Escolha seu pudim</h2>
-                <p className="mt-2 text-muted-foreground">Feito com carinho e pronto para adoçar o seu dia.</p>
-              </div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {regular.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    bestSeller={product.id === bestSeller?.id}
-                  />
-                ))}
-              </div>
+        <section id="cardapio" className="scroll-mt-24 py-12 md:py-16">
+          <div className="mx-auto max-w-7xl px-4 lg:px-10">
+            <div className="mb-8 text-center">
+              <span className="text-sm font-bold uppercase tracking-[0.2em] text-primary">Nosso cardápio</span>
+              <h2 className="mt-2 font-heading text-3xl font-bold md:text-4xl">Escolha seu pudim</h2>
+              <p className="mt-2 text-muted-foreground">Feito com carinho e pronto para adoçar o seu dia.</p>
             </div>
-          </section>
-        </>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {menuProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  bestSeller={product.id === bestSeller?.id}
+                  weekly={product.is_weekly}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
       )}
     </main>
   );

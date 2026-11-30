@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Crown, Plus } from "lucide-react";
+import { Check, Crown, Plus, Sparkles } from "lucide-react";
 import { useCart } from "./contexts/cartContext";
 import { motion } from "framer-motion";
 import Image from "next/image";
@@ -11,12 +11,12 @@ export type { Product } from "@/lib/services/products";
 
 export default function ProductCard({
   product,
-  featured = false,
   bestSeller = false,
+  weekly = false,
 }: {
   product: Product;
-  featured?: boolean;
   bestSeller?: boolean;
+  weekly?: boolean;
 }) {
   const [selectedSize, setSelectedSize] = useState(0);
   const [added, setAdded] = useState(false);
@@ -62,11 +62,22 @@ export default function ProductCard({
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.4 }}
-      className={`group relative overflow-hidden rounded-3xl bg-card shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${featured ? "border-2 border-primary ring-4 ring-primary/10" : "border border-border"}`}
+      className="group relative overflow-hidden rounded-3xl border border-border bg-card shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
     >
-      {bestSeller && (
-        <div className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-primary/60 px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-[0_4px_15px_rgba(0,0,0,0.15),inset_0_1px_2px_rgba(255,255,255,0.4)] backdrop-blur-xl backdrop-saturate-150">
-          <Crown size={14} aria-hidden="true" />
+      {(bestSeller || weekly) && (
+        <div
+          className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-primary/60 px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-[0_4px_15px_rgba(0,0,0,0.15),inset_0_1px_2px_rgba(255,255,255,0.4)] backdrop-blur-xl backdrop-saturate-150"
+          role="img"
+          aria-label={
+            bestSeller && weekly
+              ? "Mais pedido e pudim da semana"
+              : bestSeller
+                ? "Mais pedido"
+                : "Pudim da semana"
+          }
+        >
+          {bestSeller && <Crown size={14} aria-hidden="true" />}
+          {weekly && <Sparkles size={14} aria-hidden="true" />}
         </div>
       )}
       <div className="relative aspect-square overflow-hidden bg-[#FFF5E6]">

@@ -60,7 +60,7 @@ export default function Pagamento() {
   const pixCode = createPixPayload(total);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || orderLock.current) return;
 
     if (items.length === 0) {
       router.replace("/cestinha");

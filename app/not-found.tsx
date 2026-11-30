@@ -28,7 +28,7 @@ export default function NotFound() {
           <Link href="/cestinha">
             <Button variant="outline" className="w-full flex items-center gap-2">
               <Search size={18} />
-              Ver Cardápio
+              Ver Menu
             </Button>
           </Link>
         </div>

@@ -151,3 +151,54 @@
     background-color: var(--primary);
   }
 }
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@layer utilities {
+  .scrollbar-gold {
+    scrollbar-color: var(--primary) var(--background);
+    scrollbar-width: thin;
+  }
+
+  .scrollbar-gold::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .scrollbar-gold::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+
+  .scrollbar-gold::-webkit-scrollbar-thumb {
+    border: 2px solid var(--background);
+    border-radius: 9999px;
+    background-color: var(--primary);
+  }
+}
+
+/* Controle do Splash Screen */
+html.skip-splash #saboroso-splash {
+  display: none !important;
+}
+
+html:not(.skip-splash):not(.splash-finished),
+html:not(.skip-splash):not(.splash-finished) body {
+  overflow: hidden !important;
+  height: 100dvh !important;
+  scrollbar-width: none !important;
+}
+
+html:not(.skip-splash):not(.splash-finished)::-webkit-scrollbar,
+html:not(.skip-splash):not(.splash-finished) body::-webkit-scrollbar {
+  display: none !important;
+}

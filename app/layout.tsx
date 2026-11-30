@@ -3,9 +3,9 @@ import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
 import { CartProvider } from "@/components/contexts/cartContext";
+import { SplashScreen } from "@/components/SplashScreen";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-/* 🔥 FONTES PROFISSIONAIS */
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
@@ -33,10 +33,26 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       className={`${inter.variable} ${poppins.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                if (localStorage.getItem("hasVisitedSaborosoPudim")) {
+                  document.documentElement.classList.add("skip-splash");
+                }
+              } catch (e) {}
+            `,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         <TooltipProvider>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider>
+            <SplashScreen>{children}</SplashScreen>
+          </CartProvider>
         </TooltipProvider>
       </body>
     </html>
