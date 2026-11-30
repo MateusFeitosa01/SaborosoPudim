@@ -6,43 +6,84 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 
-/* ================= CONTEXT ================= */
+export interface CartItem {
+  productId: string;
+  productName: string;
+  size: string;
+  sizeId: string | number;
+  price: number;
+  quantity: number;
+  image?: string;
+}
 
-const CartContext = createContext<any>(undefined);
+export interface CheckoutData {
+  name: string;
+  email: string;
+  whatsapp: string;
+  deliveryDate: Date;
+  deliveryMethod: "entrega" | "retirada";
+  address?: string;
+  address_rua?: string;
+  address_bairro?: string;
+  address_numero?: string;
+  address_complemento?: string;
+  address_referencia?: string;
+}
 
-/* ================= PROVIDER ================= */
+export interface LastOrder {
+  id?: string | number;
+  orderCode?: string;
+  total: number;
+  items: CartItem[];
+}
+
+interface CartContextValue {
+  items: CartItem[];
+  checkoutData: CheckoutData | null;
+  lastOrder: LastOrder | null;
+  hydrated: boolean;
+  addItem: (item: Omit<CartItem, "quantity">) => void;
+  removeItem: (productId: string, size: string) => void;
+  updateQuantity: (productId: string, size: string, quantity: number) => void;
+  clearItems: () => void;
+  clearCart: () => void;
+  setCheckoutData: Dispatch<SetStateAction<CheckoutData | null>>;
+  setLastOrder: Dispatch<SetStateAction<LastOrder | null>>;
+  total: number;
+  itemCount: number;
+}
+
+const CartContext = createContext<CartContextValue | undefined>(undefined);
+
 
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
-  // 🔥 SEM localStorage no init (SSR-safe)
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
-  const [checkoutData, setCheckoutData] = useState(null);
-  const [lastOrder, setLastOrder] = useState(null);
+  const [checkoutData, setCheckoutData] = useState<CheckoutData | null>(null);
+  const [lastOrder, setLastOrder] = useState<LastOrder | null>(null);
 
-  /* ================= HYDRATION ================= */
   useEffect(() => {
-    const stored = localStorage.getItem("cart");
-
-    if (stored) {
-      setItems(JSON.parse(stored));
-    }
-
-    setHydrated(true);
+    queueMicrotask(() => {
+      const stored = localStorage.getItem("cart");
+      if (stored) {
+        setItems(JSON.parse(stored) as CartItem[]);
+      }
+      setHydrated(true);
+    });
   }, []);
 
-  /* ================= PERSIST ================= */
   useEffect(() => {
     if (hydrated) {
       localStorage.setItem("cart", JSON.stringify(items));
     }
   }, [items, hydrated]);
 
-  /* ================= ACTIONS ================= */
-
-  const addItem = useCallback((item: any) => {
+  const addItem = useCallback((item: Omit<CartItem, "quantity">) => {
     setItems((prev) => {
       const existing = prev.find(
         (i) => i.productId === item.productId && i.size === item.size
@@ -93,8 +134,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     setCheckoutData(null);
   }, []);
 
-  /* ================= DERIVED ================= */
-
   const total = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
@@ -118,6 +157,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         clearCart,
         setCheckoutData,
         setLastOrder,
+        hydrated,
         total,
         itemCount,
       }}
@@ -126,8 +166,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     </CartContext.Provider>
   );
 };
-
-/* ================= HOOK ================= */
 
 export const useCart = () => {
   const context = useContext(CartContext);

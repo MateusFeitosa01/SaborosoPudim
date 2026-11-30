@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, MapPin, Phone } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /* =========================
    📌 MÁSCARA DE TELEFONE
@@ -36,9 +36,15 @@ function formatPhone(value: string) {
 export default function Checkout() {
   const [errors, setErrors] = useState<Record<string, boolean>>({});
 
-  const { items, total, setCheckoutData, checkoutData } = useCart();
+  const { items, setCheckoutData, checkoutData, hydrated } = useCart();
 
   const router = useRouter();
+
+  useEffect(() => {
+    if (hydrated && items.length === 0) {
+      router.replace("/cestinha");
+    }
+  }, [hydrated, items.length, router]);
 
   const [formData, setFormData] = useState({
     name: checkoutData?.name || "",
@@ -58,6 +64,8 @@ export default function Checkout() {
 
   const minDate = new Date();
   minDate.setDate(minDate.getDate() + 3);
+
+  if (!hydrated || items.length === 0) return null;
 
   function handleContinue() {
     const newErrors = {

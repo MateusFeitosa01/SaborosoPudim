@@ -11,14 +11,14 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function Confirmacao() {
-  const { checkoutData, lastOrder } = useCart();
+  const { lastOrder } = useCart();
   const router = useRouter();
 
   useEffect(() => {
-    if (!checkoutData && !lastOrder) {
-      router.push("/");
+    if (!lastOrder) {
+      router.replace("/");
     }
-  }, [checkoutData, lastOrder, router]);
+  }, [lastOrder, router]);
 
   if (!lastOrder) return null;
 
@@ -81,8 +81,11 @@ export default function Confirmacao() {
             <h2 className="text-xl font-semibold mb-4">Resumo do pedido</h2>
 
             <div className="space-y-3">
-              {lastOrder.items.map((item: any, index: number) => (
-                <div key={index} className="flex justify-between">
+              {lastOrder.items.map((item) => (
+                <div
+                  key={`${item.productId}-${item.size}`}
+                  className="flex justify-between"
+                >
                   <div>
                     <p>{item.productName}</p>
                     <p className="text-sm text-muted-foreground">

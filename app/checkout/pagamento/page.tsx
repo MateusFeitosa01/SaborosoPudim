@@ -8,18 +8,10 @@ import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api";
 import { createOrder } from "@/lib/services/orders";
 import { generateOrderCode } from "@/lib/utils";
+import type { CartItem } from "@/components/contexts/cartContext";
 import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-
-interface CartItem {
-  productId: string;
-  productName: string;
-  size: string;
-  sizeId: string | number;
-  price: number;
-  quantity: number;
-}
+import { useEffect, useRef, useState } from "react";
 
 const PIX_PAYLOAD_TEMPLATE =
   "00020101021126580014br.gov.bcb.pix01362d2fc313-ecfc-4a9c-9848-12257ab40d125204000053039865802BR5920MATEUS M Y M FEITOSA6011JOAO PESSOA62070503***";
@@ -63,9 +55,19 @@ export default function Pagamento() {
   const pixCopyLock = useRef(false);
   const router = useRouter();
 
-  const { items, total, checkoutData, setLastOrder, clearCart } = useCart();
+  const { items, total, checkoutData, setLastOrder, clearCart, hydrated } = useCart();
 
   const pixCode = createPixPayload(total);
+
+  useEffect(() => {
+    if (!hydrated) return;
+
+    if (items.length === 0) {
+      router.replace("/cestinha");
+    } else if (!checkoutData?.deliveryDate) {
+      router.replace("/checkout");
+    }
+  }, [checkoutData?.deliveryDate, hydrated, items.length, router]);
 
   async function handleCopyPix() {
     if (pixCopyLock.current) return;
@@ -90,9 +92,14 @@ export default function Pagamento() {
     if (orderLock.current) return;
     setOrderError(null);
 
+    if (items.length === 0) {
+      router.replace("/cestinha");
+      return;
+    }
+
     // Valida os dados antes de enviar o pedido ao Django.
     if (!checkoutData?.deliveryDate) {
-      alert("Selecione uma data de entrega antes de continuar.");
+      router.replace("/checkout");
       return;
     }
 
@@ -143,6 +150,8 @@ export default function Pagamento() {
       }
     }
   }
+
+  if (!hydrated || items.length === 0 || !checkoutData?.deliveryDate) return null;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">

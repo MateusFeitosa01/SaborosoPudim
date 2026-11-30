@@ -1,6 +1,6 @@
 ﻿import { apiFetch, mediaUrl, unwrapList } from "@/lib/api";
 
-export interface ProductSize { id?: string | number; label: string; price: number; is_active?: boolean }
+export interface ProductSize { id: string | number; label: string; price: number; is_active?: boolean }
 export interface Product { id: string; name: string; description: string; image: string; is_active?: boolean; is_weekly?: boolean; is_best_seller?: boolean; weekly_order_count?: number; sizes: ProductSize[] }
 
 const PRODUCT_CACHE_DURATION_MS = 5 * 60 * 1000;

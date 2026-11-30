@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -68,11 +69,22 @@ export default function Cart() {
                     transition={{ duration: 0.25 }}
                     className="flex gap-4 rounded-xl border border-border bg-card p-4 shadow-md"
                   >
-                    <img
-                      src={item.image}
-                      alt={item.productName}
-                      className="h-20 w-20 rounded-lg object-cover"
-                    />
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[#FFF5E6]">
+                      {item.image ? (
+                        <Image
+                          src={item.image}
+                          alt={item.productName}
+                          fill
+                          unoptimized
+                          sizes="80px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                          Sem imagem
+                        </div>
+                      )}
+                    </div>
 
                     <div className="flex flex-1 flex-col justify-between">
                       <div>

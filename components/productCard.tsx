@@ -1,35 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Crown, Plus } from "lucide-react";
 import { useCart } from "./contexts/cartContext";
 import { motion } from "framer-motion";
+import Image from "next/image";
+import type { Product } from "@/lib/services/products";
 
-interface ProductSize {
-  id?: string | number;
-  label: string;
-  price: number;
-}
-
-export interface Product {
-  id: string;
-  name: string;
-  description: string;
-  image: string;
-  is_weekly?: boolean;
-  is_best_seller?: boolean;
-  weekly_order_count?: number;
-  sizes: ProductSize[];
-}
+export type { Product } from "@/lib/services/products";
 
 export default function ProductCard({
   product,
   featured = false,
-  badge,
+  bestSeller = false,
 }: {
   product: Product;
   featured?: boolean;
-  badge?: string;
+  bestSeller?: boolean;
 }) {
   const [selectedSize, setSelectedSize] = useState(0);
   const [added, setAdded] = useState(false);
@@ -77,12 +64,19 @@ export default function ProductCard({
       transition={{ duration: 0.4 }}
       className={`group relative overflow-hidden rounded-3xl bg-card shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${featured ? "border-2 border-primary ring-4 ring-primary/10" : "border border-border"}`}
     >
-      <div className="aspect-square overflow-hidden bg-[#FFF5E6]">
+      {bestSeller && (
+        <div className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-primary/60 px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-[0_4px_15px_rgba(0,0,0,0.15),inset_0_1px_2px_rgba(255,255,255,0.4)] backdrop-blur-xl backdrop-saturate-150">
+          <Crown size={14} aria-hidden="true" />
+        </div>
+      )}
+      <div className="relative aspect-square overflow-hidden bg-[#FFF5E6]">
         {product.image ? (
-          <img
+          <Image
             src={product.image}
             alt={product.name}
-            loading="lazy"
+            fill
+            unoptimized
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
