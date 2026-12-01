@@ -27,7 +27,7 @@ export default function Cart() {
   if (items.length === 0) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
+        <Header title="Sua Cestinha" />
         <div className="container flex flex-col items-center justify-center py-20 text-center">
           
           <ShoppingBag className="h-16 w-16 text-muted-foreground/40" />
@@ -48,13 +48,9 @@ export default function Cart() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <Header />
+      <Header title="Sua Cestinha" />
 
       <main className="flex min-h-0 flex-1 flex-col">
-        <h1 className="shrink-0 bg-background px-5 py-4 text-center font-heading text-3xl font-bold md:text-4xl">
-          Sua Cestinha
-        </h1>
-
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="mx-auto w-full max-w-7xl px-4 py-4 lg:px-10">
             <div className="space-y-4">

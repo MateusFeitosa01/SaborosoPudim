@@ -6,7 +6,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCart } from "./contexts/cartContext";
 
-export default function Header() {
+interface HeaderProps {
+  title?: string;
+  showCart?: boolean;
+}
+
+export default function Header({ title, showCart = !title }: HeaderProps) {
   const { itemCount } = useCart();
 
   const [bouncing, setBouncing] = useState(false);
@@ -25,7 +30,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/70 backdrop-blur-md">
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 lg:px-10">
+      <div className="relative mx-auto flex h-18 max-w-7xl items-center justify-between px-4 lg:px-10">
         {/* 🔥 LOGO */}
         <Link href="/" className="flex items-center h-full">
           <Image
@@ -38,23 +43,30 @@ export default function Header() {
             priority
           />
         </Link>
+        {title && (
+          <h1 className="pointer-events-none absolute left-1/2 max-w-[calc(100%-10rem)] -translate-x-1/2 truncate text-center font-heading text-base font-bold sm:text-lg md:text-2xl">
+            {title}
+          </h1>
+        )}
         {/* 🔥 CESTINHA */}
-        <Link
-          href="/cestinha"
-          className="relative flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition-all hover:bg-[var(--primary-hover)] shadow-md text-white"
-        >
-          <ShoppingBasket
-            className={`h-4 w-4 ${bouncing ? "animate-cart-bounce" : ""}`}
-          />
+        {showCart && (
+          <Link
+            href="/cestinha"
+            className="relative flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition-all hover:bg-[var(--primary-hover)] shadow-md text-white"
+          >
+            <ShoppingBasket
+              className={`h-4 w-4 ${bouncing ? "animate-cart-bounce" : ""}`}
+            />
 
-          <span>Cestinha</span>
+            <span>Cestinha</span>
 
-          {itemCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[rgb(75,40,27)] text-[10px] font-bold text-white">
-              {itemCount}
-            </span>
-          )}
-        </Link>
+            {itemCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[rgb(75,40,27)] text-[10px] font-bold text-white">
+                {itemCount}
+              </span>
+            )}
+          </Link>
+        )}
       </div>
     </header>
   );

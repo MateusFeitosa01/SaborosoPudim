@@ -5,11 +5,14 @@ export const dynamic = "force-dynamic";
 import Header from "@/components/Header";
 import { useCart } from "@/components/contexts/cartContext";
 import { Button } from "@/components/ui/button";
+import { CopyCode } from "@/components/ui/copy-code";
 import { getApiErrorMessage } from "@/lib/api";
 import { createOrder } from "@/lib/services/orders";
 import { generateOrderCode } from "@/lib/utils";
 import type { CartItem } from "@/components/contexts/cartContext";
+import { ArrowLeft } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -49,10 +52,8 @@ function createPixPayload(amount: number) {
 
 export default function Pagamento() {
   const [loading, setLoading] = useState(false);
-  const [copyingPix, setCopyingPix] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const orderLock = useRef(false);
-  const pixCopyLock = useRef(false);
   const router = useRouter();
 
   const { items, total, checkoutData, setLastOrder, clearCart, hydrated } = useCart();
@@ -68,25 +69,6 @@ export default function Pagamento() {
       router.replace("/checkout");
     }
   }, [checkoutData?.deliveryDate, hydrated, items.length, router]);
-
-  async function handleCopyPix() {
-    if (pixCopyLock.current) return;
-
-    pixCopyLock.current = true;
-    setCopyingPix(true);
-    try {
-      await navigator.clipboard.writeText(pixCode);
-      alert("Código PIX copiado!");
-    } catch (error) {
-      if (process.env.NODE_ENV !== "production") {
-        console.error("Erro ao copiar o código PIX:", error);
-      }
-      alert("Não foi possível copiar o código agora. Tente novamente ou use o QR Code.");
-    } finally {
-      pixCopyLock.current = false;
-      setCopyingPix(false);
-    }
-  }
 
   async function handleFinishOrder() {
     if (orderLock.current) return;
@@ -116,6 +98,7 @@ export default function Pagamento() {
         delivery_date: checkoutData.deliveryDate
           ? checkoutData.deliveryDate.toISOString().split("T")[0]
           : "",
+        address_cep: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_cep : null,
         address_rua: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_rua : null,
         address_bairro: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_bairro : null,
         address_numero: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_numero : null,
@@ -142,7 +125,7 @@ export default function Pagamento() {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao finalizar pedido:", error);
       }
-      setOrderError(getApiErrorMessage());
+      setOrderError(getApiErrorMessage(error));
     } finally {
       if (!orderCreated) {
         orderLock.current = false;
@@ -155,15 +138,19 @@ export default function Pagamento() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <Header />
+      <Header title="Pagamento" />
 
       <main className="flex min-h-0 flex-1 flex-col">
-        <h1 className="shrink-0 bg-background px-5 py-4 text-center font-heading text-3xl font-bold md:text-4xl">
-          Pagamento
-        </h1>
-
         <div className="scrollbar-gold min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 md:py-6">
+          <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-4 lg:px-10">
+            <Link
+              href="/checkout"
+              className="flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              Voltar
+            </Link>
+
             {/* RESUMO DO PEDIDO */}
             <div className="rounded-xl border bg-card p-6">
               <h2 className="mb-4 font-semibold">Resumo do Pedido</h2>
@@ -196,13 +183,7 @@ export default function Pagamento() {
                 Escaneie ou copie o código abaixo:
               </p>
 
-              <Button
-                onClick={handleCopyPix}
-                disabled={copyingPix}
-                className="w-full"
-              >
-                {copyingPix ? "Copiando..." : "Copiar código PIX"}
-              </Button>
+              <CopyCode code={pixCode} />
             </div>
             {/* 📢 CAIXA DE AVISO WHATSAPP */}
             <div className="space-y-1 rounded-xl border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-800">
@@ -214,30 +195,23 @@ export default function Pagamento() {
               </p>
             </div>
 
-            {/* FINALIZAR */}
-            <div className="flex flex-col gap-3 md:flex-row">
-              <Button
-                onClick={handleFinishOrder}
-                disabled={loading}
-                className="w-full md:flex-1"
-              >
-                {loading ? "Finalizando..." : "Finalizar Pedido"}
-              </Button>
-
-              <Button
-                variant="outline"
-                onClick={() => router.back()}
-                className="w-full md:flex-1"
-              >
-                Voltar
-              </Button>
-            </div>
-
             {orderError && (
               <p className="text-sm text-destructive" role="alert">
                 {orderError}
               </p>
             )}
+          </div>
+        </div>
+
+        <div className="relative z-30 w-full shrink-0 border-t border-border bg-background py-4 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:flex md:min-h-[97px] md:items-center">
+          <div className="mx-auto flex w-full max-w-7xl justify-end px-5 md:px-4 lg:px-10">
+            <Button
+              onClick={handleFinishOrder}
+              disabled={loading}
+              className="w-full md:w-auto"
+            >
+              {loading ? "Finalizando..." : "Finalizar Pedido"}
+            </Button>
           </div>
         </div>
       </main>

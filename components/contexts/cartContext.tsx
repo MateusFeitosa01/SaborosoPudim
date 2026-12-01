@@ -26,6 +26,7 @@ export interface CheckoutData {
   whatsapp: string;
   deliveryDate: Date;
   deliveryMethod: "entrega" | "retirada";
+  address_cep?: string;
   address?: string;
   address_rua?: string;
   address_bairro?: string;

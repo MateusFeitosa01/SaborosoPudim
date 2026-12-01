@@ -13,8 +13,29 @@ export interface ApiError extends Error {
   data?: unknown;
 }
 
-export function getApiErrorMessage() {
-  return "Desculpe, não foi possível concluir sua solicitação agora. Tente novamente em instantes.";
+export function getApiErrorMessage(error?: unknown) {
+  if (error instanceof Error) {
+    if ("data" in error && error.data && typeof error.data === "object") {
+      const message = getResponseErrorMessage(error.data);
+      if (message !== "Erro na comunicação com o servidor.") return message;
+    }
+
+    if ("status" in error && typeof error.status === "number") {
+      return `A API retornou um erro HTTP ${error.status}.`;
+    }
+
+    if (
+      ["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."].includes(
+        error.message
+      )
+    ) {
+      return "Não foi possível conectar à API. Verifique se o servidor está disponível.";
+    }
+
+    if (error.message.trim()) return error.message;
+  }
+
+  return "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
 }
 
 let accessTokenMemory: string | null = null;
