@@ -5,7 +5,7 @@ import ProductsGrid from "@/components/productGrid";
 export default function Principal() {
   return (
     <section className="">
-      <Header />
+      <Header showTrackOrder />
       <Hero />
       <ProductsGrid />
       
