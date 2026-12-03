@@ -118,6 +118,7 @@ export default function Pagamento() {
         orderCode: generateOrderCode(),
         total,
         items,
+        paymentMethod: checkoutData?.paymentMethod || "pix",
       });
 
       clearCart();

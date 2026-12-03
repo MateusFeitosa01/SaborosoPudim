@@ -3,18 +3,40 @@
 export const dynamic = "force-dynamic";
 
 import Header from "@/components/Header";
-import { useCart } from "@/components/contexts/cartContext";
+import {
+  useCart,
+  type CheckoutData,
+  type PaymentMethod,
+} from "@/components/contexts/cartContext";
+import {
+  useLoading,
+  useLoadingRouter,
+} from "@/components/contexts/loadingContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { lookupAddressByCep } from "@/lib/services/orders";
-import { cn } from "@/lib/utils";
+import { getApiErrorMessage } from "@/lib/api";
+import { createOrder, lookupAddressByCep } from "@/lib/services/orders";
+import { cn, generateOrderCode } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Calendar, MapPin, Phone } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  CreditCard,
+  Loader2,
+  MapPin,
+  Phone,
+} from "lucide-react";
 import Link from "next/link";
-import { useLoadingRouter } from "@/components/contexts/loadingContext";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /* =========================
    📌 MÁSCARA DE TELEFONE
@@ -68,11 +90,22 @@ function addMonthsClamped(date: Date, months: number) {
 
 export default function Checkout() {
   const [errors, setErrors] = useState<Record<string, boolean>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const orderLock = useRef(false);
   const [cepLookupStatus, setCepLookupStatus] = useState<
     "idle" | "loading" | "not-found" | "unavailable"
   >("idle");
 
-  const { items, setCheckoutData, checkoutData, hydrated } = useCart();
+  const {
+    items,
+    total,
+    setCheckoutData,
+    setLastOrder,
+    clearCart,
+    checkoutData,
+    hydrated,
+  } = useCart();
 
   const [formData, setFormData] = useState({
     name: checkoutData?.name || "",
@@ -81,6 +114,7 @@ export default function Checkout() {
     deliveryDate: checkoutData?.deliveryDate
       ? checkoutData.deliveryDate.toISOString().split("T")[0]
       : "",
+    paymentMethod: (checkoutData?.paymentMethod || "") as PaymentMethod | "",
     deliveryMethod: checkoutData?.deliveryMethod || "entrega",
     address_cep: checkoutData?.address_cep || "",
     address: checkoutData?.address || "",
@@ -92,6 +126,7 @@ export default function Checkout() {
   });
 
   const router = useLoadingRouter();
+  const { startLoading, stopLoading } = useLoading();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -100,7 +135,9 @@ export default function Checkout() {
   const maxDate = addMonthsClamped(today, 2);
 
   useEffect(() => {
-    if (hydrated && items.length === 0) {
+    if (!hydrated || orderLock.current) return;
+
+    if (items.length === 0) {
       router.replace("/cestinha");
     }
   }, [hydrated, items.length, router]);
@@ -147,9 +184,12 @@ export default function Checkout() {
     return () => controller.abort();
   }, [cepDigits, formData.deliveryMethod]);
 
-  if (!hydrated || items.length === 0) return null;
+  if (!hydrated || (items.length === 0 && !orderLock.current)) return null;
 
-  function handleContinue() {
+  async function handleContinue() {
+    if (orderLock.current) return;
+    setOrderError(null);
+
     const deliveryDateIsValid =
       formData.deliveryDate >= formatDateForInput(minDate) &&
       formData.deliveryDate <= formatDateForInput(maxDate);
@@ -158,6 +198,7 @@ export default function Checkout() {
       email: !formData.email.trim(),
       whatsapp: !formData.whatsapp.trim(),
       deliveryDate: !deliveryDateIsValid,
+      paymentMethod: !formData.paymentMethod,
       address_rua:
         formData.deliveryMethod === "entrega" && !formData.address_rua.trim(),
       address_bairro:
@@ -172,7 +213,8 @@ export default function Checkout() {
 
     if (Object.values(newErrors).some(Boolean)) return;
 
-    setCheckoutData({
+    const selectedPaymentMethod = formData.paymentMethod as PaymentMethod;
+    const nextCheckoutData: CheckoutData = {
       name: formData.name,
       email: formData.email,
 
@@ -181,6 +223,7 @@ export default function Checkout() {
 
       deliveryDate: new Date(formData.deliveryDate),
       deliveryMethod: formData.deliveryMethod as "entrega" | "retirada",
+      paymentMethod: selectedPaymentMethod,
       address_cep:
         formData.deliveryMethod === "entrega"
           ? formData.address_cep
@@ -207,9 +250,84 @@ export default function Checkout() {
         formData.deliveryMethod === "entrega"
           ? formData.address_referencia
           : undefined,
-    });
+    };
 
-    router.push("/checkout/pagamento");
+    setCheckoutData(nextCheckoutData);
+
+    if (selectedPaymentMethod === "pix") {
+      router.push("/checkout/pagamento");
+      return;
+    }
+
+    orderLock.current = true;
+    let orderCreated = false;
+
+    try {
+      setSubmitting(true);
+      startLoading("finish-order");
+
+      const order = await createOrder(
+        {
+          name: nextCheckoutData.name,
+          email: nextCheckoutData.email,
+          whatsapp: nextCheckoutData.whatsapp,
+          delivery_method: nextCheckoutData.deliveryMethod,
+          delivery_date: formData.deliveryDate,
+          address_cep:
+            nextCheckoutData.deliveryMethod === "entrega"
+              ? nextCheckoutData.address_cep
+              : null,
+          address_rua:
+            nextCheckoutData.deliveryMethod === "entrega"
+              ? nextCheckoutData.address_rua
+              : null,
+          address_bairro:
+            nextCheckoutData.deliveryMethod === "entrega"
+              ? nextCheckoutData.address_bairro
+              : null,
+          address_numero:
+            nextCheckoutData.deliveryMethod === "entrega"
+              ? nextCheckoutData.address_numero
+              : null,
+          address_complemento:
+            nextCheckoutData.deliveryMethod === "entrega"
+              ? nextCheckoutData.address_complemento
+              : null,
+          address_referencia:
+            nextCheckoutData.deliveryMethod === "entrega"
+              ? nextCheckoutData.address_referencia
+              : null,
+        },
+        items.map((item) => ({
+          productId: item.productId,
+          sizeId: item.sizeId,
+          quantity: item.quantity,
+        })),
+      );
+
+      orderCreated = true;
+      setLastOrder({
+        id: order.id,
+        orderCode: generateOrderCode(),
+        total,
+        items,
+        paymentMethod: selectedPaymentMethod,
+      });
+
+      clearCart();
+      router.push("/confirmacao");
+    } catch (error) {
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao finalizar pedido:", error);
+      }
+      setOrderError(getApiErrorMessage(error));
+    } finally {
+      stopLoading("finish-order");
+      if (!orderCreated) {
+        orderLock.current = false;
+        setSubmitting(false);
+      }
+    }
   }
 
   return (
@@ -303,6 +421,45 @@ export default function Checkout() {
                   <p className="mt-1 text-xs text-red-500">
                     Selecione uma data entre {formatDateForInput(minDate)} e{" "}
                     {formatDateForInput(maxDate)}.
+                  </p>
+                )}
+              </div>
+
+              {/* MÉTODO DE PAGAMENTO */}
+              <div>
+                <Label
+                  htmlFor="payment-method"
+                  className="flex items-center gap-2"
+                >
+                  <CreditCard size={16} /> Método de Pagamento *
+                </Label>
+
+                <Select
+                  value={formData.paymentMethod}
+                  onValueChange={(value) => {
+                    setFormData({
+                      ...formData,
+                      paymentMethod: value as PaymentMethod,
+                    });
+                    setErrors({ ...errors, paymentMethod: false });
+                  }}
+                >
+                  <SelectTrigger
+                    id="payment-method"
+                    aria-invalid={errors.paymentMethod}
+                    className="w-full text-base md:text-sm"
+                  >
+                    <SelectValue placeholder="Selecione o método de pagamento" />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    <SelectItem value="pix">PIX</SelectItem>
+                    <SelectItem value="debito">Débito</SelectItem>
+                    <SelectItem value="credito">Crédito</SelectItem>
+                  </SelectContent>
+                </Select>
+                {errors.paymentMethod && (
+                  <p className="mt-1 text-xs text-red-500">
+                    Selecione um método de pagamento.
                   </p>
                 )}
               </div>
@@ -518,6 +675,11 @@ export default function Checkout() {
                   experiência para você.
                 </p>
               </div>
+              {orderError && (
+                <p className="text-sm text-destructive" role="alert">
+                  {orderError}
+                </p>
+              )}
             </div>
           </motion.div>
         </div>
@@ -531,9 +693,21 @@ export default function Checkout() {
             <Button
               type="button"
               onClick={handleContinue}
+              disabled={submitting}
+              data-loading-managed={submitting ? "true" : undefined}
               className="w-full md:w-auto"
             >
-              Prosseguir para pagamento
+              {submitting ? (
+                <>
+                  <Loader2
+                    className="size-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                  Carregando...
+                </>
+              ) : (
+                "Prosseguir para pagamento"
+              )}
             </Button>
           </div>
         </motion.div>

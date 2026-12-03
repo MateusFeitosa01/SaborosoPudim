@@ -20,12 +20,15 @@ export interface CartItem {
   image?: string;
 }
 
+export type PaymentMethod = "pix" | "debito" | "credito";
+
 export interface CheckoutData {
   name: string;
   email: string;
   whatsapp: string;
   deliveryDate: Date;
   deliveryMethod: "entrega" | "retirada";
+  paymentMethod?: PaymentMethod;
   address_cep?: string;
   address?: string;
   address_rua?: string;
@@ -40,6 +43,7 @@ export interface LastOrder {
   orderCode?: string;
   total: number;
   items: CartItem[];
+  paymentMethod?: PaymentMethod;
 }
 
 interface CartContextValue {

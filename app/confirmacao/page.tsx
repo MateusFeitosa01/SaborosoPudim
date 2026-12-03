@@ -3,12 +3,18 @@
 export const dynamic = "force-dynamic";
 
 import Header from "@/components/Header";
-import { useCart } from "@/components/contexts/cartContext";
+import { useCart, type PaymentMethod } from "@/components/contexts/cartContext";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { CheckCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+
+const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  pix: "PIX",
+  debito: "Débito",
+  credito: "Crédito",
+};
 
 export default function Confirmacao() {
   const { lastOrder } = useCart();
@@ -23,9 +29,31 @@ export default function Confirmacao() {
   if (!lastOrder) return null;
 
   const orderCode = lastOrder.orderCode || "SEM-CODIGO";
+  const paymentMethod: PaymentMethod = lastOrder.paymentMethod ?? "pix";
+  const paymentLabel = PAYMENT_METHOD_LABELS[paymentMethod];
+
+  const itemsList = lastOrder.items
+    .map(
+      (item) =>
+        `  • ${item.productName} (${item.size}) x${item.quantity} - R$ ${(
+          item.price * item.quantity
+        ).toFixed(2)}`,
+    )
+    .join("\n");
 
   // 🔥 MENSAGEM DO WHATSAPP
-  const message = `Olá! Segue o comprovante do Pix do pedido com código: ${orderCode}.`;
+  const message = [
+    "Olá! Seguem os dados do meu pedido:",
+    "",
+    `*Código do pedido:* #${orderCode}`,
+    `*Método de pagamento:* ${paymentLabel}`,
+    "*Itens do pedido:*",
+    itemsList,
+    `*Valor do pedido:* R$ ${lastOrder.total.toFixed(2)}`,
+    ...(paymentMethod === "pix"
+      ? ["", "Segue o comprovante do PIX em anexo."]
+      : []),
+  ].join("\n");
 
   const encodedMessage = encodeURIComponent(message);
 
@@ -111,8 +139,9 @@ export default function Confirmacao() {
               {/* 🔥 WHATSAPP */}
               <div className="mb-6 rounded bg-blue-50 p-4">
                 <p>
-                  📱 Clique no botão abaixo e envie o comprovante do Pix junto
-                  com o código do seu pedido para agilizar a confirmação.
+                  {paymentMethod === "pix"
+                    ? "📱 Clique no botão abaixo e envie o comprovante do Pix junto com o código do seu pedido para agilizar a confirmação."
+                    : "📱 Clique no botão abaixo e envie os detalhes do seu pedido pelo WhatsApp para agilizar a confirmação."}
                 </p>
               </div>
             </div>
@@ -127,7 +156,7 @@ export default function Confirmacao() {
               rel="noopener noreferrer"
               className="w-full md:w-auto"
             >
-              <Button className="w-full md:w-auto">Enviar comprovante</Button>
+              <Button className="w-full md:w-auto">Enviar para WhatsApp</Button>
             </a>
           </div>
         </div>
