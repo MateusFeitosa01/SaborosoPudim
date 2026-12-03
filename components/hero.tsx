@@ -26,11 +26,10 @@ export default function Hero() {
             className="max-w-xl text-white"
           >
             <h1 className="font-heading text-4xl font-bold leading-[1.05] md:text-6xl">
-              Seu momento pede um Saboroso Pudim.
+              Seu Natal merece um Saboroso Pudim.
             </h1>
             <p className="mt-4 max-w-lg text-base text-white/85 md:text-lg">
-              Escolha o tamanho, monte seu pedido e receba ou retire quando
-              quiser.
+              Encomende já e deixe sua ceia ainda mais especial.
             </p>
 
             <div className="mt-7">

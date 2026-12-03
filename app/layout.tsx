@@ -3,6 +3,8 @@ import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
 import { CartProvider } from "@/components/contexts/cartContext";
+import { LoadingProvider } from "@/components/contexts/loadingContext";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { SplashScreen } from "@/components/SplashScreen";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -50,9 +52,12 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col font-sans">
         <TooltipProvider>
-          <CartProvider>
-            <SplashScreen>{children}</SplashScreen>
-          </CartProvider>
+          <LoadingProvider>
+            <CartProvider>
+              <SplashScreen>{children}</SplashScreen>
+            </CartProvider>
+            <LoadingOverlay />
+          </LoadingProvider>
         </TooltipProvider>
       </body>
     </html>

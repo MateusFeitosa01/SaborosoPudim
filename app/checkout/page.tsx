@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Calendar, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useLoadingRouter } from "@/components/contexts/loadingContext";
 import { useEffect, useState } from "react";
 
 /* =========================
@@ -91,7 +91,7 @@ export default function Checkout() {
     address_referencia: checkoutData?.address_referencia || "",
   });
 
-  const router = useRouter();
+  const router = useLoadingRouter();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 

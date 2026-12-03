@@ -202,3 +202,33 @@ html:not(.skip-splash):not(.splash-finished)::-webkit-scrollbar,
 html:not(.skip-splash):not(.splash-finished) body::-webkit-scrollbar {
   display: none !important;
 }
+
+/* Estado global de carregamento em links e botões de navegação */
+@keyframes nav-spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-nav-loading="true"],
+[data-nav-link-loading="true"] {
+  pointer-events: none !important;
+  cursor: wait !important;
+}
+
+[data-nav-loading="true"] > svg {
+  display: none !important;
+}
+
+[data-nav-loading="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  vertical-align: middle;
+  animation: nav-spinner-spin 0.65s linear infinite;
+}

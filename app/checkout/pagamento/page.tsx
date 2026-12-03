@@ -10,10 +10,10 @@ import { getApiErrorMessage } from "@/lib/api";
 import { createOrder } from "@/lib/services/orders";
 import { generateOrderCode } from "@/lib/utils";
 import type { CartItem } from "@/components/contexts/cartContext";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useLoading, useLoadingRouter } from "@/components/contexts/loadingContext";
 import { useEffect, useRef, useState } from "react";
 
 const PIX_PAYLOAD_TEMPLATE =
@@ -54,7 +54,8 @@ export default function Pagamento() {
   const [loading, setLoading] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const orderLock = useRef(false);
-  const router = useRouter();
+  const router = useLoadingRouter();
+  const { startLoading, stopLoading } = useLoading();
 
   const { items, total, checkoutData, setLastOrder, clearCart, hydrated } = useCart();
 
@@ -89,6 +90,7 @@ export default function Pagamento() {
     let orderCreated = false;
     try {
       setLoading(true);
+      startLoading("finish-order");
 
       const order = await createOrder({
         name: checkoutData?.name || "",
@@ -127,6 +129,7 @@ export default function Pagamento() {
       }
       setOrderError(getApiErrorMessage(error));
     } finally {
+      stopLoading("finish-order");
       if (!orderCreated) {
         orderLock.current = false;
         setLoading(false);
@@ -208,9 +211,20 @@ export default function Pagamento() {
             <Button
               onClick={handleFinishOrder}
               disabled={loading}
+              data-loading-managed="true"
               className="w-full md:w-auto"
             >
-              {loading ? "Finalizando..." : "Finalizar Pedido"}
+              {loading ? (
+                <>
+                  <Loader2
+                    className="size-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                  Carregando...
+                </>
+              ) : (
+                "Finalizar Pedido"
+              )}
             </Button>
           </div>
         </div>

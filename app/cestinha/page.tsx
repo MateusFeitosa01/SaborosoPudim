@@ -9,7 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useLoadingRouter } from "@/components/contexts/loadingContext";
 
 interface CartItem {
   productId: string;
@@ -22,7 +22,7 @@ interface CartItem {
 
 export default function Cart() {
   const { items, updateQuantity, removeItem, total, itemCount } = useCart();
-  const router = useRouter();
+  const router = useLoadingRouter();
 
   if (items.length === 0) {
     return (

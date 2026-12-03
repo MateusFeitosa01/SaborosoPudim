@@ -15,13 +15,20 @@ export function SplashScreen({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    let cancelled = false;
     const hasVisited = localStorage.getItem("hasVisitedSaborosoPudim");
 
     // Se já visitou anteriormente, desmonta imediatamente e libera o scroll
     if (hasVisited) {
-      setShowSplash(false);
       unlockScroll();
-      return;
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setShowSplash(false);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
     localStorage.setItem("hasVisitedSaborosoPudim", "true");
@@ -35,6 +42,7 @@ export function SplashScreen({ children }: { children: React.ReactNode }) {
     }, 2400);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
     };
   }, []);
