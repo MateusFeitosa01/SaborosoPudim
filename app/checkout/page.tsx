@@ -356,9 +356,9 @@ export default function Checkout() {
               Voltar
             </Link>
 
-            <div className="space-y-4 rounded-xl border bg-card p-6">
+            <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-6">
               {/* NOME */}
-              <div>
+              <div className="w-full min-w-0">
                 <Label>Nome</Label>
                 <Input
                   value={formData.name}
@@ -370,7 +370,7 @@ export default function Checkout() {
               </div>
 
               {/* EMAIL */}
-              <div>
+              <div className="w-full min-w-0">
                 <Label>Email</Label>
                 <Input
                   type="email"
@@ -383,12 +383,15 @@ export default function Checkout() {
               </div>
 
               {/* WHATSAPP COM MÁSCARA */}
-              <div>
+              <div className="w-full min-w-0">
                 <Label className="flex items-center gap-2">
                   <Phone size={16} /> WhatsApp
                 </Label>
 
                 <Input
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
                   value={formData.whatsapp}
                   onChange={(e) =>
                     setFormData({
@@ -403,7 +406,7 @@ export default function Checkout() {
               </div>
 
               {/* DATA */}
-              <div>
+              <div className="w-full min-w-0">
                 <Label className="flex items-center gap-2">
                   <Calendar size={16} /> Data de Entrega *
                 </Label>
@@ -432,7 +435,7 @@ export default function Checkout() {
               </div>
 
               {/* MÉTODO DE PAGAMENTO */}
-              <div>
+              <div className="w-full min-w-0">
                 <Label
                   htmlFor="payment-method"
                   className="flex items-center gap-2"
@@ -471,10 +474,10 @@ export default function Checkout() {
               </div>
 
               {/* MÉTODO */}
-              <div className="space-y-2">
+              <div className="w-full min-w-0 space-y-2">
                 <Label>Método de recebimento</Label>
 
-                <div className="flex gap-3">
+                <div className="flex w-full gap-3">
                   {(["retirada", "entrega"] as const).map((method) => (
                     <label
                       key={method}
@@ -508,7 +511,7 @@ export default function Checkout() {
               </div>
 
               {formData.deliveryMethod === "retirada" && (
-                <div className="rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <div className="w-full rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                   <p className="font-semibold">Endereço para retirada</p>
                   <p className="mt-1">
                     Rua Universitario Meinardo Cabral de Vasconeclos Junior, 20
@@ -523,13 +526,13 @@ export default function Checkout() {
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden space-y-4 border-t pt-4"
+                    className="w-full min-w-0 overflow-hidden space-y-4 border-t pt-4"
                   >
                     <h3 className="font-semibold text-lg flex items-center gap-2">
                       <MapPin size={16} /> Detalhes da Entrega
                     </h3>
 
-                    <div>
+                    <div className="w-full min-w-0">
                       <Label htmlFor="address-cep">CEP</Label>
                       <Input
                         id="address-cep"
@@ -592,7 +595,7 @@ export default function Checkout() {
                     </div>
 
                     {/* RUA - CAMPO OBRIGATÓRIO */}
-                    <div>
+                    <div className="w-full min-w-0">
                       <Label>Rua *</Label>
                       <Input
                         value={formData.address_rua}
@@ -614,7 +617,7 @@ export default function Checkout() {
                     </div>
 
                     {/* BAIRRO - CAMPO OBRIGATÓRIO */}
-                    <div>
+                    <div className="w-full min-w-0">
                       <Label>Bairro *</Label>
                       <Input
                         value={formData.address_bairro}
@@ -635,7 +638,7 @@ export default function Checkout() {
                     </div>
 
                     {/* NÚMERO - CAMPO OBRIGATÓRIO */}
-                    <div>
+                    <div className="w-full min-w-0">
                       <Label>Número *</Label>
                       <Input
                         value={formData.address_numero}
@@ -656,7 +659,7 @@ export default function Checkout() {
                     </div>
 
                     {/* COMPLEMENTO - OPCIONAL */}
-                    <div>
+                    <div className="w-full min-w-0">
                       <Label>Complemento (Opcional)</Label>
                       <Input
                         value={formData.address_complemento}
@@ -671,7 +674,7 @@ export default function Checkout() {
                     </div>
 
                     {/* PONTO DE REFERÊNCIA - OPCIONAL */}
-                    <div>
+                    <div className="w-full min-w-0">
                       <Label>Ponto de Referência (Opcional)</Label>
                       <Textarea
                         value={formData.address_referencia}
@@ -688,7 +691,7 @@ export default function Checkout() {
                   </motion.div>
                 )}
               </AnimatePresence>
-              <div className="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-xl text-sm space-y-1">
+              <div className="w-full bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-xl text-sm space-y-1">
                 <p className="font-semibold">⏳ Atenção</p>
                 <p>
                   Trabalhamos com pedidos sob encomenda e precisamos de no

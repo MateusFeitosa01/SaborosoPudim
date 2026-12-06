@@ -11,8 +11,8 @@ import {
 import { motion } from "framer-motion";
 import { CheckCircle, Loader2, XCircle } from "lucide-react";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 
 const phone = "5583999883708";
 
@@ -78,7 +78,10 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
       .catch((requestError: unknown) => {
         if (!controller.signal.aborted) {
           if (process.env.NODE_ENV !== "production") {
-            console.error("Erro ao consultar pedido para confirmação:", requestError);
+            console.error(
+              "Erro ao consultar pedido para confirmação:",
+              requestError,
+            );
           }
           setRequestState({
             status: "error",
@@ -90,11 +93,9 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
     return () => controller.abort();
   }, [orderCode, retryCount]);
 
-  const order =
-    requestState.status === "success" ? requestState.order : null;
+  const order = requestState.status === "success" ? requestState.order : null;
   const loading = requestState.status === "loading";
-  const error =
-    requestState.status === "error" ? requestState.message : null;
+  const error = requestState.status === "error" ? requestState.message : null;
   const itemsList = order?.items
     .map(
       (item) =>
@@ -106,9 +107,12 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
     ? [
         "Olá! Seguem os dados do meu pedido:",
         "",
-        `*Código do pedido:* #${order.tracking_code}`,
+        `*Código do pedido:* ${order.tracking_code}`,
+        "",
         "*Itens do pedido:*",
         itemsList ?? "",
+        "",
+        "",
         `*Valor do pedido:* ${formatCurrency(order.total)}`,
       ].join("\n")
     : "";
@@ -186,7 +190,7 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
                       Pedido Feito Com Sucesso!
                     </h1>
                     <p className="mb-2 text-lg font-semibold text-primary">
-                      Código do pedido #{order.tracking_code}
+                      Código do pedido: {order.tracking_code}
                     </p>
                     <p className="text-muted-foreground">
                       Obrigado por escolher a Saboroso Pudim!
