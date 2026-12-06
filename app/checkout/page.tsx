@@ -23,9 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { getApiErrorMessage } from "@/lib/api";
 import { createOrder, lookupAddressByCep } from "@/lib/services/orders";
-import { cn, generateOrderCode } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -37,6 +36,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+
+const WHATSAPP_PHONE = "5583999883708";
 
 /* =========================
    📌 MÁSCARA DE TELEFONE
@@ -131,7 +132,7 @@ export default function Checkout() {
   today.setHours(0, 0, 0, 0);
 
   const minDate = new Date(today);
-  minDate.setDate(minDate.getDate() + 2);
+  minDate.setDate(minDate.getDate() + 4);
   const maxDate = addMonthsClamped(today, 2);
 
   useEffect(() => {
@@ -308,19 +309,24 @@ export default function Checkout() {
       orderCreated = true;
       setLastOrder({
         id: order.id,
-        orderCode: generateOrderCode(),
+        orderCode: order.trackingCode,
         total,
         items,
         paymentMethod: selectedPaymentMethod,
+        deliveryMethod: nextCheckoutData.deliveryMethod,
       });
 
       clearCart();
-      router.push("/confirmacao");
+      router.push(
+        `/confirmacao?code=${encodeURIComponent(order.trackingCode)}`,
+      );
     } catch (error) {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao finalizar pedido:", error);
       }
-      setOrderError(getApiErrorMessage(error));
+      setOrderError(
+        "Não foi possível concluir seu pedido agora. Tente novamente.",
+      );
     } finally {
       stopLoading("finish-order");
       if (!orderCreated) {
@@ -501,6 +507,15 @@ export default function Checkout() {
                 </div>
               </div>
 
+              {formData.deliveryMethod === "retirada" && (
+                <div className="rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                  <p className="font-semibold">Endereço para retirada</p>
+                  <p className="mt-1">
+                    Rua Universitario Meinardo Cabral de Vasconeclos Junior, 20
+                  </p>
+                </div>
+              )}
+
               {/* ENDEREÇO */}
               <AnimatePresence>
                 {formData.deliveryMethod === "entrega" && (
@@ -555,13 +570,23 @@ export default function Checkout() {
                       )}
                       {cepLookupStatus === "not-found" && (
                         <p className="mt-1 text-xs text-red-500" role="alert">
-                          CEP não localizado. Preencha rua e bairro manualmente.
+                          Não encontramos esse CEP. Preencha rua e bairro
+                          manualmente.
                         </p>
                       )}
                       {cepLookupStatus === "unavailable" && (
                         <p className="mt-1 text-xs text-red-500" role="alert">
-                          Não foi possível consultar o CEP. Preencha rua e
-                          bairro manualmente.
+                          Não conseguimos buscar esse CEP agora. Preencha rua e
+                          bairro manualmente. Se precisar,{" "}
+                          <a
+                            href={`https://wa.me/${WHATSAPP_PHONE}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium underline"
+                          >
+                            fale conosco pelo WhatsApp
+                          </a>
+                          .
                         </p>
                       )}
                     </div>
@@ -667,9 +692,17 @@ export default function Checkout() {
                 <p className="font-semibold">⏳ Atenção</p>
                 <p>
                   Trabalhamos com pedidos sob encomenda e precisamos de no
-                  mínimo <strong>2 dias de antecedência</strong> para produção.
+                  mínimo <strong>4 dias de antecedência</strong> para produção.
                   Agende com até 2 meses de antecedência.
                 </p>
+                {formData.deliveryMethod === "entrega" && (
+                  <p>
+                    A entrega é realizada por aplicativo de transporte, como Uber
+                    ou 99Pop. O valor da corrida não está incluído no pedido e
+                    deve ser pago pelo cliente diretamente ao motorista no dia da
+                    entrega.
+                  </p>
+                )}
                 <p>
                   Isso garante mais qualidade, organização e uma melhor
                   experiência para você.
@@ -677,7 +710,16 @@ export default function Checkout() {
               </div>
               {orderError && (
                 <p className="text-sm text-destructive" role="alert">
-                  {orderError}
+                  {orderError} Se o problema persistir,{" "}
+                  <a
+                    href={`https://wa.me/${WHATSAPP_PHONE}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium underline"
+                  >
+                    fale conosco pelo WhatsApp.
+                  </a>
+                  .
                 </p>
               )}
             </div>

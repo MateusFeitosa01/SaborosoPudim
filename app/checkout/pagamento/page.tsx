@@ -6,15 +6,15 @@ import Header from "@/components/Header";
 import { useCart } from "@/components/contexts/cartContext";
 import { Button } from "@/components/ui/button";
 import { CopyCode } from "@/components/ui/copy-code";
-import { getApiErrorMessage } from "@/lib/api";
 import { createOrder } from "@/lib/services/orders";
-import { generateOrderCode } from "@/lib/utils";
 import type { CartItem } from "@/components/contexts/cartContext";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import Link from "next/link";
 import { useLoading, useLoadingRouter } from "@/components/contexts/loadingContext";
 import { useEffect, useRef, useState } from "react";
+
+const WHATSAPP_PHONE = "5583999883708";
 
 const PIX_PAYLOAD_TEMPLATE =
   "00020101021126580014br.gov.bcb.pix01362d2fc313-ecfc-4a9c-9848-12257ab40d125204000053039865802BR5920MATEUS M Y M FEITOSA6011JOAO PESSOA62070503***";
@@ -115,20 +115,25 @@ export default function Pagamento() {
       orderCreated = true;
       setLastOrder({
         id: order.id,
-        orderCode: generateOrderCode(),
+        orderCode: order.trackingCode,
         total,
         items,
         paymentMethod: checkoutData?.paymentMethod || "pix",
+        deliveryMethod: checkoutData?.deliveryMethod,
       });
 
       clearCart();
 
-      router.push("/confirmacao");
+      router.push(
+        `/confirmacao?code=${encodeURIComponent(order.trackingCode)}`,
+      );
     } catch (error) {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao finalizar pedido:", error);
       }
-      setOrderError(getApiErrorMessage(error));
+      setOrderError(
+        "Não foi possível concluir seu pedido agora. Tente novamente.",
+      );
     } finally {
       stopLoading("finish-order");
       if (!orderCreated) {
@@ -201,7 +206,16 @@ export default function Pagamento() {
 
             {orderError && (
               <p className="text-sm text-destructive" role="alert">
-                {orderError}
+                {orderError} Se o problema persistir,{" "}
+                <a
+                  href={`https://wa.me/${WHATSAPP_PHONE}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline"
+                >
+                  fale conosco pelo WhatsApp.
+                </a>
+                .
               </p>
             )}
           </div>

@@ -44,6 +44,7 @@ export interface LastOrder {
   total: number;
   items: CartItem[];
   paymentMethod?: PaymentMethod;
+  deliveryMethod?: "entrega" | "retirada";
 }
 
 interface CartContextValue {

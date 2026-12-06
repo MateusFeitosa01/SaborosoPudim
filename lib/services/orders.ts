@@ -1,11 +1,23 @@
 import { apiFetch } from "@/lib/api";
 
-interface CreateOrderInput {
-  name: string; email: string; whatsapp: string; delivery_date: string;
-  delivery_method: "entrega" | "retirada"; address_cep?: string | null;
+export interface CreateOrderInput {
+  name: string;
+  email: string;
+  whatsapp: string;
+  delivery_date: string;
+  delivery_method: "entrega" | "retirada";
+  address_cep?: string | null;
   address_rua?: string | null;
-  address_bairro?: string | null; address_numero?: string | null;
-  address_complemento?: string | null; address_referencia?: string | null;
+  address_bairro?: string | null;
+  address_numero?: string | null;
+  address_complemento?: string | null;
+  address_referencia?: string | null;
+}
+
+export interface CreateOrderItem {
+  productId: string | number;
+  sizeId: string | number;
+  quantity: number;
 }
 
 export interface CepAddress {
@@ -13,21 +25,58 @@ export interface CepAddress {
   bairro: string;
 }
 
+export interface TrackedOrderItem {
+  product_name: string;
+  size: string;
+  quantity: number;
+  price: string | number;
+  subtotal: string | number;
+}
+
+export interface OrderStatusHistoryEntry {
+  status: string;
+  created_at: string;
+}
+
+export interface TrackedOrder {
+  tracking_code: string;
+  status: string;
+  delivery_method: "entrega" | "retirada";
+  delivery_date: string;
+  delivery_fee: string | number;
+  total: string | number;
+  items: TrackedOrderItem[];
+  status_history: OrderStatusHistoryEntry[];
+  created_at: string;
+  updated_at: string;
+}
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  pendente: "Pendente",
+  confirmado: "Confirmado",
+  preparando: "Preparando",
+  pronto: "Pronto",
+  saiu_entrega: "Saiu para entrega",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+
+export function getOrderStatusLabel(status: string) {
+  return ORDER_STATUS_LABELS[status] ?? status.replaceAll("_", " ");
+}
+
 export async function lookupAddressByCep(
   cep: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<CepAddress> {
   const data = await apiFetch(
     `/api/orders/orders/cep/?cep=${encodeURIComponent(cep)}`,
-    { signal }
+    { signal },
   );
 
   if (
-    !data ||
-    typeof data !== "object" ||
-    !("logradouro" in data) ||
+    !isRecord(data) ||
     typeof data.logradouro !== "string" ||
-    !("bairro" in data) ||
     typeof data.bairro !== "string"
   ) {
     throw new Error("A API retornou um endereço em formato inválido.");
@@ -36,12 +85,19 @@ export async function lookupAddressByCep(
   return { logradouro: data.logradouro, bairro: data.bairro };
 }
 
-export async function createOrder(orderData: CreateOrderInput, items: { productId: string | number; sizeId: string | number; quantity: number }[]): Promise<{ id: string }> {
+export async function createOrder(
+  orderData: CreateOrderInput,
+  items: CreateOrderItem[],
+): Promise<{ id: string; trackingCode: string }> {
   const payload = {
-    customer_name: orderData.name, customer_email: orderData.email, customer_whatsapp: orderData.whatsapp,
-    delivery_date: orderData.delivery_date, delivery_method: orderData.delivery_method,
+    customer_name: orderData.name,
+    customer_email: orderData.email,
+    customer_whatsapp: orderData.whatsapp,
+    delivery_date: orderData.delivery_date,
+    delivery_method: orderData.delivery_method,
     address_cep: orderData.address_cep || null,
-    address_rua: orderData.address_rua || null, address_bairro: orderData.address_bairro || null,
+    address_rua: orderData.address_rua || null,
+    address_bairro: orderData.address_bairro || null,
     address_numero: orderData.address_numero || null,
     ...(orderData.address_complemento?.trim()
       ? { address_complemento: orderData.address_complemento.trim() }
@@ -49,21 +105,91 @@ export async function createOrder(orderData: CreateOrderInput, items: { productI
     ...(orderData.address_referencia?.trim()
       ? { address_referencia: orderData.address_referencia.trim() }
       : {}),
-    items: items.map((item) => ({ product_id: Number(item.productId), size_id: Number(item.sizeId), quantity: item.quantity })),
+    items: items.map((item) => ({
+      product_id: Number(item.productId),
+      size_id: Number(item.sizeId),
+      quantity: item.quantity,
+    })),
   };
   const data = await apiFetch("/api/orders/orders/", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 
-  if (!data || typeof data !== "object" || !("id" in data)) {
-    throw new Error("O servidor não retornou o identificador do pedido.");
+  if (
+    !isRecord(data) ||
+    (typeof data.id !== "string" && typeof data.id !== "number") ||
+    typeof data.tracking_code !== "string" ||
+    !/^[a-zA-Z0-9]{6}$/.test(data.tracking_code)
+  ) {
+    throw new Error("A API retornou dados inválidos para o pedido criado.");
   }
 
-  const { id } = data;
-  if (typeof id !== "string" && typeof id !== "number") {
-    throw new Error("O servidor retornou um identificador de pedido inválido.");
+  return { id: String(data.id), trackingCode: data.tracking_code };
+}
+
+export async function getOrderByTrackingCode(
+  code: string,
+  signal?: AbortSignal,
+): Promise<TrackedOrder> {
+  const data = await apiFetch(
+    `/api/orders/orders/track/?code=${encodeURIComponent(code)}`,
+    { signal },
+  );
+
+  if (!isTrackedOrder(data)) {
+    throw new Error("A API retornou os dados do pedido em formato inválido.");
   }
 
-  return { id: String(id) };
+  return data;
+}
+
+function isTrackedOrder(data: unknown): data is TrackedOrder {
+  return (
+    isRecord(data) &&
+    typeof data.tracking_code === "string" &&
+    typeof data.status === "string" &&
+    (data.delivery_method === "entrega" || data.delivery_method === "retirada") &&
+    typeof data.delivery_date === "string" &&
+    isAmount(data.delivery_fee) &&
+    isAmount(data.total) &&
+    Array.isArray(data.items) &&
+    data.items.every(isTrackedOrderItem) &&
+    Array.isArray(data.status_history) &&
+    data.status_history.every(isOrderStatusHistoryEntry) &&
+    typeof data.created_at === "string" &&
+    typeof data.updated_at === "string"
+  );
+}
+
+function isTrackedOrderItem(item: unknown): item is TrackedOrderItem {
+  return (
+    isRecord(item) &&
+    typeof item.product_name === "string" &&
+    typeof item.size === "string" &&
+    typeof item.quantity === "number" &&
+    isAmount(item.price) &&
+    isAmount(item.subtotal)
+  );
+}
+
+function isOrderStatusHistoryEntry(
+  entry: unknown,
+): entry is OrderStatusHistoryEntry {
+  return (
+    isRecord(entry) &&
+    typeof entry.status === "string" &&
+    typeof entry.created_at === "string"
+  );
+}
+
+function isAmount(value: unknown): value is string | number {
+  return (
+    (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
