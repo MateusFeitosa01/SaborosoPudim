@@ -86,7 +86,7 @@ export function SplashScreen({ children }: { children: React.ReactNode }) {
                 className="relative flex items-center justify-center rounded-full shadow-[0_20px_50px_rgba(184,105,4,0.22)]"
               >
                 <Image
-                  src="/logo.png"
+                  src="/logo.webp"
                   alt="Saboroso Pudim"
                   width={0}
                   height={0}

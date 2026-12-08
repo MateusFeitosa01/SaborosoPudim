@@ -39,7 +39,7 @@ export default function Header({
         {/* 🔥 LOGO */}
         <Link href="/" className="flex items-center h-full">
           <Image
-            src="/logo.png"
+            src="/logo.webp"
             alt="Saboroso Pudim"
             width={0}
             height={0}
