@@ -1,4 +1,6 @@
 import { apiFetch } from "@/lib/api";
+import type { CartItem } from "@/components/contexts/cartContext";
+import { getProducts } from "@/lib/services/products";
 
 export interface CreateOrderInput {
   name: string;
@@ -18,6 +20,36 @@ export interface CreateOrderItem {
   productId: string | number;
   sizeId: string | number;
   quantity: number;
+}
+
+export async function resolveOrderItems(
+  items: CartItem[],
+): Promise<CreateOrderItem[]> {
+  const products = await getProducts();
+
+  return items.map((item) => {
+    const product =
+      products.find(
+        (candidate) => String(candidate.id) === String(item.productId),
+      ) ?? products.find((candidate) => candidate.name === item.productName);
+    const size =
+      product?.sizes.find(
+        (candidate) => String(candidate.id) === String(item.sizeId),
+      ) ??
+      product?.sizes.find((candidate) => candidate.label === item.size);
+
+    if (!product || !size) {
+      throw new Error(
+        `O item "${item.productName} (${item.size})" não está mais disponível. Atualize o carrinho e tente novamente.`,
+      );
+    }
+
+    return {
+      productId: product.id,
+      sizeId: size.id,
+      quantity: item.quantity,
+    };
+  });
 }
 
 export interface CepAddress {

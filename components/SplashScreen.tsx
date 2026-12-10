@@ -15,24 +15,6 @@ export function SplashScreen({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    let cancelled = false;
-    const hasVisited = localStorage.getItem("hasVisitedSaborosoPudim");
-
-    // Se já visitou anteriormente, desmonta imediatamente e libera o scroll
-    if (hasVisited) {
-      unlockScroll();
-      queueMicrotask(() => {
-        if (!cancelled) {
-          setShowSplash(false);
-        }
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    localStorage.setItem("hasVisitedSaborosoPudim", "true");
-
     document.documentElement.classList.remove("splash-finished");
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
@@ -42,7 +24,6 @@ export function SplashScreen({ children }: { children: React.ReactNode }) {
     }, 2400);
 
     return () => {
-      cancelled = true;
       clearTimeout(timer);
     };
   }, []);

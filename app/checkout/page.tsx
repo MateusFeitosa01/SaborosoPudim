@@ -23,7 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { createOrder, lookupAddressByCep } from "@/lib/services/orders";
+import {
+  createOrder,
+  lookupAddressByCep,
+  resolveOrderItems,
+} from "@/lib/services/orders";
+import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -267,6 +272,8 @@ export default function Checkout() {
       setSubmitting(true);
       startLoading("finish-order");
 
+      const orderItems = await resolveOrderItems(items);
+
       const order = await createOrder(
         {
           name: nextCheckoutData.name,
@@ -299,11 +306,7 @@ export default function Checkout() {
               ? nextCheckoutData.address_referencia
               : null,
         },
-        items.map((item) => ({
-          productId: item.productId,
-          sizeId: item.sizeId,
-          quantity: item.quantity,
-        })),
+        orderItems,
       );
 
       orderCreated = true;
@@ -318,15 +321,13 @@ export default function Checkout() {
 
       clearCart();
       router.push(
-        `/confirmacao?code=${encodeURIComponent(order.trackingCode)}`,
+        `/confirmacao?code=${encodeURIComponent(order.trackingCode)}&payment=${encodeURIComponent(selectedPaymentMethod)}`,
       );
     } catch (error) {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao finalizar pedido:", error);
       }
-      setOrderError(
-        "Não foi possível concluir seu pedido agora. Tente novamente.",
-      );
+      setOrderError(getApiErrorMessage(error));
     } finally {
       stopLoading("finish-order");
       if (!orderCreated) {
@@ -751,7 +752,7 @@ export default function Checkout() {
                   Carregando...
                 </>
               ) : (
-                "Prosseguir para pagamento"
+                "Prosseguir"
               )}
             </Button>
           </div>

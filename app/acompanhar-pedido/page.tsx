@@ -100,8 +100,15 @@ export default function AcompanharPedido() {
 function TrackingPageContent() {
   const searchParams = useSearchParams();
   const initialCode = searchParams.get("code")?.trim().toUpperCase() ?? "";
+  const initialPaymentMethod = searchParams.get("payment");
 
-  return <TrackingPage key={initialCode} initialCode={initialCode} />;
+  return (
+    <TrackingPage
+      key={`${initialCode}-${initialPaymentMethod ?? ""}`}
+      initialCode={initialCode}
+      initialPaymentMethod={initialPaymentMethod}
+    />
+  );
 }
 
 type SearchRequest = { code: string };
@@ -111,7 +118,13 @@ type SearchState =
   | { status: "error"; message: string }
   | { status: "success"; order: TrackedOrder };
 
-function TrackingPage({ initialCode }: { initialCode: string }) {
+function TrackingPage({
+  initialCode,
+  initialPaymentMethod,
+}: {
+  initialCode: string;
+  initialPaymentMethod: string | null;
+}) {
   const { lastOrder } = useCart();
   const initialSearchRequest =
     /^[A-Z0-9]{6}$/.test(initialCode) && initialCode
@@ -179,7 +192,11 @@ function TrackingPage({ initialCode }: { initialCode: string }) {
   const error = searchState.status === "error" ? searchState.message : null;
 
   const paymentMethod =
-    order && lastOrder?.orderCode === order.tracking_code
+    initialPaymentMethod === "pix" ||
+    initialPaymentMethod === "debito" ||
+    initialPaymentMethod === "credito"
+      ? initialPaymentMethod
+      : order && lastOrder?.orderCode === order.tracking_code
       ? lastOrder.paymentMethod
       : undefined;
   const progressSteps = ORDER_PROGRESS_STEPS.filter(
@@ -332,16 +349,6 @@ function TrackingPage({ initialCode }: { initialCode: string }) {
                     </div>
 
                     <dl className="space-y-2 border-t pt-4 text-sm">
-                      {paymentMethod && (
-                        <div className="flex justify-between gap-4">
-                          <dt className="text-muted-foreground">
-                            Forma de pagamento
-                          </dt>
-                          <dd className="text-right">
-                            {PAYMENT_METHOD_LABELS[paymentMethod]}
-                          </dd>
-                        </div>
-                      )}
                       <div className="flex justify-between gap-4">
                         <dt className="text-muted-foreground">Recebimento</dt>
                         <dd>
@@ -350,6 +357,16 @@ function TrackingPage({ initialCode }: { initialCode: string }) {
                             : "Retirada"}
                         </dd>
                       </div>
+                      {paymentMethod && (
+                        <div className="flex justify-between gap-4">
+                          <dt className="text-muted-foreground">
+                            Método de pagamento
+                          </dt>
+                          <dd className="text-right">
+                            {PAYMENT_METHOD_LABELS[paymentMethod]}
+                          </dd>
+                        </div>
+                      )}
                       <div className="flex justify-between gap-4">
                         <dt className="text-muted-foreground">
                           Data de entrega

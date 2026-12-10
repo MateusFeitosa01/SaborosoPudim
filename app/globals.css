@@ -187,19 +187,15 @@
 }
 
 /* Controle do Splash Screen */
-html.skip-splash #saboroso-splash {
-  display: none !important;
-}
-
-html:not(.skip-splash):not(.splash-finished),
-html:not(.skip-splash):not(.splash-finished) body {
+html:not(.splash-finished),
+html:not(.splash-finished) body {
   overflow: hidden !important;
   height: 100dvh !important;
   scrollbar-width: none !important;
 }
 
-html:not(.skip-splash):not(.splash-finished)::-webkit-scrollbar,
-html:not(.skip-splash):not(.splash-finished) body::-webkit-scrollbar {
+html:not(.splash-finished)::-webkit-scrollbar,
+html:not(.splash-finished) body::-webkit-scrollbar {
   display: none !important;
 }
 

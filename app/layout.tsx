@@ -37,19 +37,6 @@ export default function RootLayout({
       className={`${inter.variable} ${poppins.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (localStorage.getItem("hasVisitedSaborosoPudim")) {
-                  document.documentElement.classList.add("skip-splash");
-                }
-              } catch (e) {}
-            `,
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col font-sans">
         <TooltipProvider>
           <LoadingProvider>

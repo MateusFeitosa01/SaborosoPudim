@@ -6,7 +6,8 @@ import Header from "@/components/Header";
 import { useCart } from "@/components/contexts/cartContext";
 import { Button } from "@/components/ui/button";
 import { CopyCode } from "@/components/ui/copy-code";
-import { createOrder } from "@/lib/services/orders";
+import { createOrder, resolveOrderItems } from "@/lib/services/orders";
+import { getApiErrorMessage } from "@/lib/api";
 import type { CartItem } from "@/components/contexts/cartContext";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -92,6 +93,8 @@ export default function Pagamento() {
       setLoading(true);
       startLoading("finish-order");
 
+      const orderItems = await resolveOrderItems(items);
+
       const order = await createOrder({
         name: checkoutData?.name || "",
         email: checkoutData?.email || "",
@@ -106,11 +109,7 @@ export default function Pagamento() {
         address_numero: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_numero : null,
         address_complemento: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_complemento : null,
         address_referencia: checkoutData?.deliveryMethod === "entrega" ? checkoutData?.address_referencia : null,
-      }, items.map((item: CartItem) => ({
-        productId: item.productId,
-        sizeId: item.sizeId,
-        quantity: item.quantity,
-      })));
+      }, orderItems);
 
       orderCreated = true;
       setLastOrder({
@@ -125,15 +124,13 @@ export default function Pagamento() {
       clearCart();
 
       router.push(
-        `/confirmacao?code=${encodeURIComponent(order.trackingCode)}`,
+        `/confirmacao?code=${encodeURIComponent(order.trackingCode)}&payment=${encodeURIComponent(checkoutData.paymentMethod || "pix")}`,
       );
     } catch (error) {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao finalizar pedido:", error);
       }
-      setOrderError(
-        "Não foi possível concluir seu pedido agora. Tente novamente.",
-      );
+      setOrderError(getApiErrorMessage(error));
     } finally {
       stopLoading("finish-order");
       if (!orderCreated) {
@@ -170,7 +167,9 @@ export default function Pagamento() {
                   className="mb-2 flex justify-between text-sm"
                 >
                   <span>
-                    {item.productName} x {item.quantity}
+                    {item.productName}
+                    <span className="text-muted-foreground"> ({item.size})</span>{" "}
+                    x {item.quantity}
                   </span>
                   <span>R$ {(item.price * item.quantity).toFixed(2)}</span>
                 </div>

@@ -16,6 +16,12 @@ import { Suspense, useEffect, useState } from "react";
 
 const phone = "5583999883708";
 
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  pix: "PIX",
+  debito: "Débito",
+  credito: "Crédito",
+};
+
 function formatCurrency(value: string | number) {
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -53,11 +59,24 @@ type ConfirmationState =
 function ConfirmationContent() {
   const searchParams = useSearchParams();
   const orderCode = searchParams.get("code")?.trim() ?? "";
+  const paymentMethod = searchParams.get("payment");
 
-  return <ConfirmationOrder key={orderCode} orderCode={orderCode} />;
+  return (
+    <ConfirmationOrder
+      key={`${orderCode}-${paymentMethod ?? ""}`}
+      orderCode={orderCode}
+      paymentMethod={paymentMethod}
+    />
+  );
 }
 
-function ConfirmationOrder({ orderCode }: { orderCode: string }) {
+function ConfirmationOrder({
+  orderCode,
+  paymentMethod,
+}: {
+  orderCode: string;
+  paymentMethod: string | null;
+}) {
   const [retryCount, setRetryCount] = useState(0);
   const [requestState, setRequestState] = useState<ConfirmationState>(() =>
     orderCode
@@ -117,7 +136,13 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
       ].join("\n")
     : "";
   const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  const trackingUrl = `/acompanhar-pedido?code=${encodeURIComponent(orderCode)}`;
+  const trackingUrl = `/acompanhar-pedido?code=${encodeURIComponent(orderCode)}&payment=${encodeURIComponent(paymentMethod ?? "pix")}`;
+  const isPix = paymentMethod === "pix" || paymentMethod === null;
+  const whatsappButtonLabel = isPix
+    ? "Enviar comprovante via WhatsApp"
+    : "Pagar pelo WhatsApp";
+  const paymentMethodLabel =
+    PAYMENT_METHOD_LABELS[paymentMethod ?? "pix"] ?? "PIX";
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
@@ -237,6 +262,10 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
                         <span>Data</span>
                         <span>{formatDeliveryDate(order.delivery_date)}</span>
                       </div>
+                      <div className="flex justify-between gap-4">
+                        <span>Método de pagamento</span>
+                        <span>{paymentMethodLabel}</span>
+                      </div>
                       <div className="flex justify-between border-t pt-3 font-semibold">
                         <span>Total</span>
                         <span>{formatCurrency(order.total)}</span>
@@ -268,8 +297,11 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
 
                   <div className="mb-6 rounded bg-blue-50 p-4">
                     <p>
-                      📱 Clique no botão abaixo e envie os detalhes do seu
-                      pedido pelo WhatsApp para agilizar a confirmação.
+                      📱 Clique no botão abaixo e{" "}
+                      {isPix
+                        ? "envie o comprovante de pagamento"
+                        : "realize o pagamento"}{" "}
+                      pelo WhatsApp.
                     </p>
                   </div>
                 </>
@@ -294,7 +326,7 @@ function ConfirmationOrder({ orderCode }: { orderCode: string }) {
                 className="w-full sm:w-auto"
               >
                 <Button className="w-full sm:w-auto">
-                  Enviar para WhatsApp
+                  {whatsappButtonLabel}
                 </Button>
               </a>
             </div>
