@@ -79,6 +79,10 @@ function formatDateForInput(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+function formatDateForDisplay(date: Date) {
+  return formatDateForInput(date).split("-").reverse().join("-");
+}
+
 function addMonthsClamped(date: Date, months: number) {
   const result = new Date(date);
   const day = result.getDate();
@@ -429,8 +433,8 @@ export default function Checkout() {
                 />
                 {errors.deliveryDate && (
                   <p className="mt-1 text-xs text-red-500">
-                    Selecione uma data entre {formatDateForInput(minDate)} e{" "}
-                    {formatDateForInput(maxDate)}.
+                    Selecione uma data entre {formatDateForDisplay(minDate)} e{" "}
+                    {formatDateForDisplay(maxDate)}.
                   </p>
                 )}
               </div>
