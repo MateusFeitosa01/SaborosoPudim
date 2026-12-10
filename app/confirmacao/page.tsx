@@ -121,6 +121,8 @@ function ConfirmationOrder({
         `  • ${item.product_name} (${item.size}) x${item.quantity} - ${formatCurrency(item.subtotal)}`,
     )
     .join("\n");
+  const paymentMethodLabel =
+    PAYMENT_METHOD_LABELS[paymentMethod ?? "pix"] ?? "PIX";
 
   const message = order
     ? [
@@ -133,6 +135,7 @@ function ConfirmationOrder({
         "",
         "",
         `*Valor do pedido:* ${formatCurrency(order.total)}`,
+        `*Método de pagamento:* ${paymentMethodLabel}`,
       ].join("\n")
     : "";
   const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
@@ -141,8 +144,6 @@ function ConfirmationOrder({
   const whatsappButtonLabel = isPix
     ? "Enviar comprovante via WhatsApp"
     : "Pagar pelo WhatsApp";
-  const paymentMethodLabel =
-    PAYMENT_METHOD_LABELS[paymentMethod ?? "pix"] ?? "PIX";
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
