@@ -20,37 +20,17 @@ export default function ProductCard({
 }) {
   const [selectedSize, setSelectedSize] = useState(0);
   const [added, setAdded] = useState(false);
-  const [imageStatus, setImageStatus] = useState<
-    "loading" | "loaded" | "error"
-  >("loading");
+  const [imageError, setImageError] = useState(false);
   const addLock = useRef(false);
   const addedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
 
   const { addItem } = useCart();
 
   useEffect(() => {
-    const image = imageRef.current;
-
-    if (image?.complete) {
-      queueMicrotask(() => {
-        setImageStatus(image.naturalWidth > 0 ? "loaded" : "error");
-      });
-    }
-
     return () => {
       if (addedTimeout.current) clearTimeout(addedTimeout.current);
     };
   }, []);
-
-  async function handleImageLoad(image: HTMLImageElement) {
-    try {
-      await image.decode();
-      setImageStatus("loaded");
-    } catch {
-      setImageStatus("error");
-    }
-  }
 
   function handleAdd() {
     if (addLock.current) return;
@@ -102,26 +82,19 @@ export default function ProductCard({
         </div>
       )}
       <div className="relative aspect-square overflow-hidden bg-[#FFF5E6]">
-        {product.image && imageStatus !== "error" ? (
+        {product.image && !imageError ? (
           <Image
-            ref={imageRef}
             src={product.image}
             alt={product.name}
             fill
             unoptimized
-            decoding="sync"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            onLoad={(event) => {
-              void handleImageLoad(event.currentTarget);
-            }}
-            onError={() => setImageStatus("error")}
-            className={`h-full w-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-105 ${
-              imageStatus === "loaded" ? "opacity-100" : "opacity-0"
-            }`}
+            onError={() => setImageError(true)}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-muted-foreground">
-            {imageStatus === "error" ? "Imagem indisponível" : "Sem imagem"}
+            {imageError ? "Imagem indisponível" : "Sem imagem"}
           </div>
         )}
       </div>
