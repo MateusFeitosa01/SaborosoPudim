@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 const WHATSAPP_PHONE = "5583999883708";
 
 const PIX_PAYLOAD_TEMPLATE =
-  "00020101021126580014br.gov.bcb.pix01362d2fc313-ecfc-4a9c-9848-12257ab40d125204000053039865802BR5920MATEUS M Y M FEITOSA6011JOAO PESSOA62070503***";
+  "00020126540014br.gov.bcb.pix0132fatimamoreirafeitosa64@gmail.com5204000053039865802BR5925Maria De Fatima Moreira F6014RIO DE JANEIRO62070503***";
 
 function calculatePixCrc(payload: string) {
   let crc = 0xffff;
