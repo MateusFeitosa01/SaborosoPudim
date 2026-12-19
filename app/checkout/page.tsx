@@ -141,7 +141,7 @@ export default function Checkout() {
   today.setHours(0, 0, 0, 0);
 
   const minDate = new Date(today);
-  minDate.setDate(minDate.getDate() + 4);
+  minDate.setDate(minDate.getDate() + 1);
   const maxDate = addMonthsClamped(today, 2);
 
   useEffect(() => {
@@ -700,7 +700,7 @@ export default function Checkout() {
                 <p className="font-semibold">⏳ Atenção</p>
                 <p>
                   Trabalhamos com pedidos sob encomenda e precisamos de no
-                  mínimo <strong>4 dias de antecedência</strong> para produção.
+                  mínimo <strong>1 dia de antecedência</strong> para produção.
                   Agende com até 2 meses de antecedência.
                 </p>
                 {formData.deliveryMethod === "entrega" && (

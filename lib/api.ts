@@ -15,13 +15,22 @@ export interface ApiError extends Error {
 
 export function getApiErrorMessage(error?: unknown) {
   if (error instanceof Error) {
+    if ("status" in error && typeof error.status === "number" && error.status >= 500) {
+      return "Não foi possível concluir sua solicitação agora. Tente novamente em alguns instantes.";
+    }
+
     if ("data" in error && error.data && typeof error.data === "object") {
       const message = getResponseErrorMessage(error.data);
-      if (message !== "Erro na comunicação com o servidor.") return message;
+      if (
+        message !== "Erro na comunicação com o servidor." &&
+        !/\bapi\b/i.test(message)
+      ) {
+        return message;
+      }
     }
 
     if ("status" in error && typeof error.status === "number") {
-      return `A API retornou um erro HTTP ${error.status}.`;
+      return "Não foi possível processar sua solicitação. Confira os dados e tente novamente.";
     }
 
     if (
@@ -29,10 +38,12 @@ export function getApiErrorMessage(error?: unknown) {
         error.message
       )
     ) {
-      return "Não foi possível conectar à API. Verifique se o servidor está disponível.";
+      return "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
     }
 
-    if (error.message.trim()) return error.message;
+    if (error.message.trim() && !/\bapi\b/i.test(error.message)) {
+      return error.message;
+    }
   }
 
   return "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
